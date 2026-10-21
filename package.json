@@ -1,0 +1,23 @@
+{
+  "name": "brewin-bikes",
+  "version": "1.2.1",
+  "description": "First-party bicycle workshop for Obsidian: builds, parts, wear and service intervals from note frontmatter",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "keywords": ["obsidian", "bicycle", "maintenance", "parts", "service"],
+  "author": "lepusalbus",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.21.5",
+    "obsidian": "^1.5.7",
+    "tsx": "^4.16.0",
+    "typescript": "^5.4.5"
+  }
+}

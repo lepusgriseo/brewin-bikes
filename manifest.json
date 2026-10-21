@@ -1,0 +1,9 @@
+{
+  "id": "brewin-bikes",
+  "name": "Brewin Bikes",
+  "version": "1.2.1",
+  "minAppVersion": "1.4.0",
+  "description": "First-party bicycle workshop: parts as notes fitted to a clickable bike diagram, wear and service intervals by ridden kilometres, and spares stock.",
+  "author": "lepusalbus",
+  "isDesktopOnly": false
+}
