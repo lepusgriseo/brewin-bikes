@@ -32,10 +32,10 @@ export const DEFAULT_SETTINGS: BrewinBikesSettings = {
   // as much as in this plugin. `Network/Device` and `Network/VLAN` follow the same shape.
   bikeTag: "Cycling/Bike",
   partTag: "Cycling/Part",
-  bikesFolder: "04_Areas/Bicycles/Bikes",
-  partsFolder: "04_Areas/Bicycles/Parts",
+  bikesFolder: "Bicycles/Bikes",
+  partsFolder: "Bicycles/Parts",
   hubNote: "Bicycles",
-  activitiesFolder: "00_Systems/Fitness/Activities",
+  activitiesFolder: "Fitness/Activities",
   defaultBike: "",
   lowStock: 1,
   includeRetired: false,

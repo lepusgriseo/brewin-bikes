@@ -6,16 +6,18 @@ bike; wear is counted in kilometres actually ridden.
 The vault is the source of truth. The plugin keeps no database — every render re-reads the notes,
 so the diagram can never show something the notes no longer say.
 
+The folders and tags below are the defaults; every one of them can be changed in settings.
+
 ## The three note kinds
 
 > [!important] The two tags are **siblings**, never parent and child
-> `Cycling/Bike` and `Cycling/Part` sit side by side under one namespace, the same shape as this
-> vault's `Network/Device` and `Network/VLAN`. This is not cosmetic. Tag matching counts nested
+> `Cycling/Bike` and `Cycling/Part` sit side by side under one namespace, the same shape Brewin LAN
+> uses for `Network/Device` and `Network/VLAN`. This is not cosmetic. Tag matching counts nested
 > tags, so a part tag *under* the bike tag makes every component read as a bicycle — fourteen
 > parts became fourteen bikes, in this plugin's list and in any Dataview `FROM #Bike` alike.
 > `#Cycling` still rolls both up if you want everything.
 
-### Bikes — `04_Areas/Bicycles/Bikes`, tag `Cycling/Bike`
+### Bikes — `Bicycles/Bikes`, tag `Cycling/Bike`
 
 ```yaml
 ---
@@ -60,7 +62,7 @@ Changing a bike's type never deletes anything. A cassette left on a bike that ha
 fixed-wheel is listed as an **off-type part** with a note saying either the part or the type is
 wrong, because the plugin cannot know which.
 
-### Parts — `04_Areas/Bicycles/Parts`, tag `Cycling/Part`
+### Parts — `Bicycles/Parts`, tag `Cycling/Part`
 
 ```yaml
 ---
@@ -187,6 +189,13 @@ Levels: `fresh` → `worn` (70%) → `due` (90%) → `overdue` (100%).
 A seatpost is eight pixels wide and a chain is three; clicking either reliably is miserable. A pin
 also has somewhere to put a colour, which is what turns the drawing from a picture into a status
 display.
+
+## Installing
+
+In Obsidian, open *Settings → Community plugins → Browse* and search for **Brewin Bikes**. Until it
+is listed there, install it from this repository with [BRAT](https://github.com/TfTHacker/obsidian42-brat),
+or copy `main.js`, `manifest.json` and `styles.css` from the latest release into
+`<vault>/.obsidian/plugins/brewin-bikes/` and enable it.
 
 ## Development
 

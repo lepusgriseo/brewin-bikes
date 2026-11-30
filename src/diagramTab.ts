@@ -41,7 +41,7 @@ export interface DiagramState {
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function svg<K extends keyof SVGElementTagNameMap>(parent: Element, tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(SVG_NS, tag);
+  const el = activeDocument.createElementNS(SVG_NS, tag);
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
   parent.appendChild(el);
   return el;
@@ -66,7 +66,10 @@ function partsIn(build: Build, slot: SlotId): Part[] {
   const ids = isWheelsetSlot(slot) ? WHEELSET_SLOTS : [slot];
   const seen = new Set<string>();
   const out: Part[] = [];
-  for (const id of ids) for (const part of build.bySlot.get(id) ?? []) if (!seen.has(part.path)) (seen.add(part.path), out.push(part));
+  for (const id of ids) for (const part of build.bySlot.get(id) ?? []) if (!seen.has(part.path)) {
+    seen.add(part.path);
+    out.push(part);
+  }
   return out;
 }
 

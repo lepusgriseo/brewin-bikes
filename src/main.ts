@@ -118,7 +118,7 @@ export default class BrewinBikesPlugin extends Plugin {
       leaf = workspace.getLeaf(true);
       await leaf.setViewState({ type: BIKES_VIEW_TYPE, active: true });
     }
-    workspace.revealLeaf(leaf);
+    void workspace.revealLeaf(leaf);
   }
 
   private openRides(): void {
