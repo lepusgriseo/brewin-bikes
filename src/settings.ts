@@ -1,5 +1,5 @@
 import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
-import { Defs, grouped, heading, note, settingRow } from "./settingDefs";
+import { Defs, grouped, heading, settingRow } from "./settingDefs";
 import type BrewinBikesPlugin from "./main";
 
 export type { BrewinBikesSettings } from "./settingsData";
@@ -78,7 +78,6 @@ export class BrewinBikesSettingTab extends PluginSettingTab {
         slider
           .setLimits(0, 5, 1)
           .setValue(this.plugin.settings.lowStock)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.lowStock = value;
             await this.plugin.saveSettings();

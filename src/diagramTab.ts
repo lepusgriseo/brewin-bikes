@@ -141,7 +141,7 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
 
     group.addEventListener("click", () => choose(slot.id));
     group.addEventListener("keydown", (ev) => {
-      const key = (ev as KeyboardEvent).key;
+      const key = (ev).key;
       if (key === "Enter" || key === " ") {
         ev.preventDefault();
         choose(slot.id);

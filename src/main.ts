@@ -47,8 +47,8 @@ export default class BrewinBikesPlugin extends Plugin {
         const file = this.app.workspace.getActiveFile();
         const ok = !!file && file.extension === "md";
         if (ok && !checking) {
-          void this.store.adoptNote(file!.path, "part").then(() => {
-            new Notice(`${file!.basename} is now a part.`);
+          void this.store.adoptNote(file.path, "part").then(() => {
+            new Notice(`${file.basename} is now a part.`);
             this.refreshViews();
           });
         }
@@ -63,8 +63,8 @@ export default class BrewinBikesPlugin extends Plugin {
         const file = this.app.workspace.getActiveFile();
         const ok = !!file && file.extension === "md";
         if (ok && !checking) {
-          void this.store.adoptNote(file!.path, "bike").then(() => {
-            new Notice(`${file!.basename} is now a bike.`);
+          void this.store.adoptNote(file.path, "bike").then(() => {
+            new Notice(`${file.basename} is now a bike.`);
             this.refreshViews();
           });
         }
