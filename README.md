@@ -190,6 +190,12 @@ A seatpost is eight pixels wide and a chain is three; clicking either reliably i
 also has somewhere to put a colour, which is what turns the drawing from a picture into a status
 display.
 
+## Vault access
+
+A bike or a part can live anywhere, found by its tag as well as by its folder, so Brewin Bikes reads
+the frontmatter of every note (from Obsidian's metadata cache) to find them, plus the ride notes in
+the activities folder. It writes only to bike and part notes. Nothing leaves your device.
+
 ## Installing
 
 In Obsidian, open *Settings → Community plugins → Browse* and search for **Brewin Bikes**. Until it
