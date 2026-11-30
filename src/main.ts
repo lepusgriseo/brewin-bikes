@@ -17,10 +17,10 @@ export default class BrewinBikesPlugin extends Plugin {
     this.registerView(BIKES_VIEW_TYPE, (leaf: WorkspaceLeaf) => new BikesView(leaf, this));
     this.addRibbonIcon("bike", "Brewin: Bikes", () => void this.activate());
 
-    this.addCommand({ id: "brewin-bikes-open", name: "Open bikes", callback: () => void this.activate() });
+    this.addCommand({ id: "open", name: "Open bikes", callback: () => void this.activate() });
 
     this.addCommand({
-      id: "brewin-bikes-due",
+      id: "due",
       name: "What needs doing",
       callback: () => {
         const due = allDue(this.store.garage());
@@ -35,13 +35,13 @@ export default class BrewinBikesPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: "brewin-bikes-claim-rides",
+      id: "claim-rides",
       name: "Assign rides to a bike",
       callback: () => void this.activate().then(() => this.openRides()),
     });
 
     this.addCommand({
-      id: "brewin-bikes-adopt-part",
+      id: "adopt-part",
       name: "Mark this note as a part",
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
@@ -57,7 +57,7 @@ export default class BrewinBikesPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: "brewin-bikes-adopt-bike",
+      id: "adopt-bike",
       name: "Mark this note as a bike",
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
