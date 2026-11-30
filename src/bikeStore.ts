@@ -183,9 +183,9 @@ export class BikeStore {
   private async edit(path: string, mutate: (fm: Record<string, unknown>) => void): Promise<void> {
     const file = this.fileFor(path);
     if (!file) return;
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
-      mutate(fm as Record<string, unknown>);
-      (fm as Record<string, unknown>).modified = this.today();
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+      mutate(fm);
+      (fm).modified = this.today();
     });
   }
 
@@ -399,8 +399,8 @@ export class BikeStore {
     for (const path of paths) {
       const file = this.fileFor(path);
       if (!file) continue;
-      await this.app.fileManager.processFrontMatter(file, (fm) => {
-        const data = fm as Record<string, unknown>;
+      await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+        const data = fm;
         if (bikeTitle === null) delete data.bike;
         else data.bike = `[[${bikeTitle}]]`;
       });
@@ -415,7 +415,7 @@ export class BikeStore {
     await this.edit(path, (fm) => {
       const raw = fm.tags;
       if (Array.isArray(raw)) {
-        if (!raw.map(String).some((t) => t.replace(/^#/, "") === tag)) fm.tags = [...raw, tag];
+        if (!raw.map(String).some((t) => t.replace(/^#/, "") === tag)) fm.tags = [...(raw as unknown[]), tag];
       } else if (typeof raw === "string" && raw) {
         fm.tags = [raw, tag];
       } else {
