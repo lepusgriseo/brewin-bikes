@@ -1,14 +1,17 @@
 // One fitted part, drawn the same way wherever it appears — the slot panel and the wheels page
 // both use this, so a tyre looks and behaves identically whichever route you reached it by.
 
-import { Menu, Notice, setIcon } from "obsidian";
+import { doneNotice } from "./undoNotice";
+import { Menu, setIcon } from "obsidian";
 import { PAIR_SLOT, SLOT_BY_ID, SlotId } from "./slots";
 import { Build, Part, TyreSetup, Wear } from "./types";
 import { setupLabel } from "./wheelset";
-import { km, ViewContext } from "./viewContext";
+import { day, km, ViewContext } from "./viewContext";
 import { ServiceModal } from "./serviceModal";
 import { StartClockModal } from "./startClockModal";
-import { clockGap, shade } from "./wear";
+import { clockGap, explainWear, shade } from "./wear";
+import { moneyText, partPerKm, perKmText } from "./history";
+import { PriceModal } from "./priceModal";
 
 export interface PartCardOptions {
   /** When this part sits in a pair, offering to break it needs to know which side to keep. */
@@ -39,12 +42,33 @@ export function renderPartCard(parent: HTMLElement, ctx: ViewContext, build: Bui
   meta.createSpan({ cls: `brewin-bikes-badge is-${shade(wear)}`, text: wear.summary });
   if (part.fittedOn) meta.createSpan({ cls: "brewin-bikes-muted", text: `fitted ${part.fittedOn}` });
   if (wear.ridden !== null) meta.createSpan({ cls: "brewin-bikes-muted", text: `${km(wear.ridden)} on it` });
+  if (ctx.settings.costsOn && part.price !== null) {
+    const per = partPerKm(part, wear.ridden);
+    meta.createSpan({ cls: "brewin-bikes-muted", text: `${moneyText(part.price, ctx.settings.currency)}${per !== null ? ` · ${perKmText(per, ctx.settings.currency)}` : ""}` });
+  }
 
   if (wear.fraction !== null) {
     const bar = card.createDiv({ cls: "brewin-bikes-bar" });
     const fill = bar.createDiv({ cls: `brewin-bikes-bar-fill is-${wear.level}` });
     fill.style.width = `${Math.min(100, Math.round(wear.fraction * 100))}%`;
   }
+
+  // "How is this worked out?": the clock behind the meter, in words, one tap away.
+  const why = meta.createEl("button", { cls: "brewin-bikes-why", text: "How?" });
+  why.setAttr("aria-expanded", "false");
+  why.setAttr("aria-label", `How ${part.title}'s wear is worked out`);
+  let box: HTMLElement | null = null;
+  why.addEventListener("click", () => {
+    if (box) {
+      box.remove();
+      box = null;
+    } else {
+      box = createDiv({ cls: "brewin-bikes-explain" });
+      for (const line of explainWear(wear, day)) box.createEl("p", { text: line });
+      meta.insertAdjacentElement("afterend", box);
+    }
+    why.setAttr("aria-expanded", String(!!box));
+  });
 
   // The everyday action stays on the card; the rare and the destructive go in a menu. Four
   // buttons wrapped to three rows on a phone, with "worn out" — which takes the part off and stops
@@ -81,6 +105,10 @@ export function renderPartCard(parent: HTMLElement, ctx: ViewContext, build: Bui
       if (part.setup) menu.addItem((i) => i.setTitle("Setup not recorded").setIcon("circle-help").onClick(() => choose(null)));
       menu.addSeparator();
     }
+    if (ctx.settings.costsOn) {
+      menu.addItem((i) => i.setTitle(part.price === null ? "Add its price…" : "Change its price…").setIcon("coins").onClick(() => new PriceModal(ctx, part).open()));
+      menu.addSeparator();
+    }
     menu.addItem((i) =>
       i.setTitle(paired ? "Both to the shelf" : "Back to the shelf").setIcon("package").onClick(() => void takeOff(ctx, part, "spare"))
     );
@@ -102,16 +130,5 @@ export function renderPartCard(parent: HTMLElement, ctx: ViewContext, build: Bui
 async function takeOff(ctx: ViewContext, part: Part, status: "spare" | "retired"): Promise<void> {
   await ctx.store.removePart(part, status);
   ctx.refresh();
-  const message = createFragment((f) => {
-    const box = f.createDiv({ cls: "brewin-bikes-notice" });
-    box.createSpan({ text: status === "spare" ? `${part.title} is back on the shelf.` : `${part.title} retired.` });
-    const undo = box.createEl("button", { text: "Undo" });
-    undo.addEventListener("click", () => {
-      void ctx.store.undoRemove(part).then(() => {
-        notice.hide();
-        ctx.refresh();
-      });
-    });
-  });
-  const notice = new Notice(message, 8000);
+  doneNotice(ctx.store, status === "spare" ? `${part.title} is back on the shelf.` : `${part.title} retired.`, () => ctx.refresh());
 }

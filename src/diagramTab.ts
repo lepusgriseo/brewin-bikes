@@ -8,6 +8,11 @@
 // its neighbours a finger's width away. The list under it is the dependable way in — one row per
 // slot, tap to open it in place — and a pin opens the same row.
 
+import { renderPressure } from "./pressureCard";
+import { Box, nearestPin, wireZoom } from "./zoom";
+import { renderRideSource } from "./syncInfo";
+import { candidatesFor } from "./garage";
+import { PartModal } from "./partModal";
 import { setIcon } from "obsidian";
 import { buildFor, odoOf, slotCoverage } from "./garage";
 import {
@@ -15,7 +20,7 @@ import {
   BIKE_TYPE_BY_ID,
   BIKE_VIEWBOX,
   GROUP_LABELS,
-  isWheelsetSlot,
+  isWheelsetSlot as anyWheelSlot,
   SlotDef,
   SlotGroup,
   slotsFor,
@@ -33,9 +38,14 @@ import { StartClockModal } from "./startClockModal";
 import { renderPartCard } from "./partCard";
 import { renderWheelset } from "./wheelsetPanel";
 import { bikeSetup, setupLabel } from "./wheelset";
+import { renderHistory } from "./historySection";
+import { PreRideModal } from "./preRideModal";
+import { compatHints } from "./compat";
 
 export interface DiagramState {
   slot: SlotId | null;
+  /** The zoomed part of the drawing, kept across redraws; null at 1×. */
+  zoom?: Box | null;
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -74,11 +84,17 @@ function partsIn(build: Build, slot: SlotId): Part[] {
 }
 
 /** Whether `slot` is open, counting the four wheel slots as one. */
+/** Whether the wheels page is on: set at the top of each draw from the settings. */
+let wheelPages = true;
+/** A wheel, hub or tyre slot, while they open the wheels page together. */
+const isWheelsetSlot = (slot: SlotId) => wheelPages && anyWheelSlot(slot);
+
 function isOpen(state: DiagramState, slot: SlotId): boolean {
   return state.slot !== null && (state.slot === slot || (isWheelsetSlot(slot) && isWheelsetSlot(state.slot)));
 }
 
 export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: DiagramState): void {
+  wheelPages = ctx.settings.wheelsetsOn;
   const build = buildFor(ctx.garage, ctx.bike);
   // A wrapper the body's container query can lay out: a container cannot restyle itself.
   const root = body.createDiv({ cls: "brewin-bikes-diagram" });
@@ -92,6 +108,7 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
   }
 
   renderSummary(root, ctx, build);
+  if (ctx.settings.ridesOn) renderRideSource(root, ctx, build);
 
   const today = ctx.store.today();
   const choose = (slot: SlotId) => {
@@ -114,7 +131,11 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
     }
   }
 
-  for (const slot of slotsFor(build.bike.type)) {
+  // On a phone the drawing is about a third of its size: the pins grow to stay findable, and a
+  // tap goes to the nearest pin rather than needing to land on one.
+  const k = activeDocument.body.hasClass("is-phone") ? 1.7 : 1;
+  const slots = slotsFor(build.bike.type);
+  for (const slot of slots) {
     const parts = build.bySlot.get(slot.id) ?? [];
     const slotState = stateOf(parts, build, today);
     // All four wheel pins light up together: they open one row, so they read as one control.
@@ -131,15 +152,17 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
     }
     const group = svg(el, "g", { class: `brewin-bikes-pin is-${slotState}` + (selected ? " is-selected" : ""), role: "button", tabindex: 0 });
     // An invisible disc around each pin, so a finger does not have to land on the dot itself.
-    svg(group, "circle", { cx: slot.pin.x, cy: slot.pin.y, r: 26, class: "brewin-bikes-pin-hit" });
-    svg(group, "circle", { cx: slot.pin.x, cy: slot.pin.y, r: selected ? 17 : 13, class: "brewin-bikes-pin-dot" });
-    if (parts.length > 1) {
-      svg(group, "text", { x: slot.pin.x, y: slot.pin.y + 5, class: "brewin-bikes-pin-count", "text-anchor": "middle" }).textContent = String(parts.length);
+    svg(group, "circle", { cx: slot.pin.x, cy: slot.pin.y, r: 26 * k, class: "brewin-bikes-pin-hit" });
+    svg(group, "circle", { cx: slot.pin.x, cy: slot.pin.y, r: (selected ? 17 : 13) * k, class: "brewin-bikes-pin-dot" });
+    const label = parts.length > 1 ? String(parts.length) : parts.length ? "" : "+";
+    if (label) {
+      const t = svg(group, "text", { x: slot.pin.x, y: slot.pin.y + 5 * k, class: "brewin-bikes-pin-count" + (label === "+" ? " is-add" : ""), "text-anchor": "middle" });
+      t.textContent = label;
+      t.style.fontSize = `${(label === "+" ? 17 : 13) * k}px`;
     }
     const title = svg(group, "title", {});
-    title.textContent = parts.length ? `${slot.label} — ${parts.map((p) => p.title).join(", ")}` : `${slot.label} — empty`;
+    title.textContent = parts.length ? `${slot.label} — ${parts.map((p) => p.title).join(", ")}` : `${slot.label} — empty: tap to add one`;
 
-    group.addEventListener("click", () => choose(slot.id));
     group.addEventListener("keydown", (ev) => {
       const key = (ev).key;
       if (key === "Enter" || key === " ") {
@@ -149,8 +172,35 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
     });
   }
 
+  const reset = wrap.createEl("button", { cls: "brewin-bikes-zoomreset" + (state.zoom ? "" : " is-hidden"), text: "Fit drawing" });
+  reset.setAttr("aria-label", "Zoom back out to the whole bike");
+  reset.addEventListener("click", () => {
+    state.zoom = null;
+    el.setAttribute("viewBox", BIKE_VIEWBOX);
+    el.classList.remove("is-zoomed");
+    reset.addClass("is-hidden");
+  });
+  const [vx, vy, vw, vh] = BIKE_VIEWBOX.split(" ").map(Number);
+  wireZoom(
+    el,
+    { x: vx, y: vy, w: vw, h: vh },
+    () => state.zoom ?? null,
+    (b) => {
+      state.zoom = b;
+      reset.toggleClass("is-hidden", !b);
+    },
+    // At least a 44 px circle on screen, and never less than the pin's own disc.
+    (x, y, scale) => {
+      const hit = nearestPin(slots, x, y, Math.max(26 * k, 22 * scale));
+      if (hit) choose(hit.id);
+      return !!hit;
+    }
+  );
+  if (activeDocument.body.hasClass("is-phone") && !state.zoom) wrap.createDiv({ cls: "brewin-bikes-zoomhint", text: "Pinch or double-tap to zoom" });
+
   renderWarnings(root, ctx, build);
   renderSlotList(root, ctx, build, state, choose);
+  if (ctx.settings.costsOn) renderHistory(root, ctx, build);
 }
 
 function renderSummary(root: HTMLElement, ctx: ViewContext, build: Build): void {
@@ -178,8 +228,17 @@ function renderSummary(root: HTMLElement, ctx: ViewContext, build: Build): void 
   const due = build.wear.filter((w) => w.level === "due" || w.level === "overdue").length;
   stat("need attention", String(due), due ? "is-due" : "");
 
+  const today = ctx.store.today();
+  const checked = build.bike.lastCheck === today;
+  if (ctx.settings.preRideOn) {
+  const check = bar.createEl("button", { cls: "brewin-bikes-chip brewin-bikes-checkbtn" + (checked ? " is-done" : " is-cta") });
+  check.setText(checked ? "✓ Checked today" : "Pre-ride check");
+  check.setAttr("aria-label", checked ? "Checked today: open the check again" : "Pre-ride check");
+  check.addEventListener("click", () => new PreRideModal(ctx, build).open());
+  }
+
   // The nag that keeps every odometer in this plugin worth trusting.
-  if (ctx.garage.unclaimedRides.length) {
+  if (ctx.settings.ridesOn && ctx.garage.unclaimedRides.length) {
     const nag = bar.createEl("button", { cls: "brewin-bikes-nag" });
     const icon = nag.createSpan({ cls: "brewin-bikes-nag-icon" });
     setIcon(icon, "alert-circle");
@@ -223,6 +282,24 @@ function renderWarnings(root: HTMLElement, ctx: ViewContext, build: Build): void
       const link = warn.createSpan({ cls: "brewin-bikes-link", text: `${part.title} (${part.rawSlot ?? "no slot"})` });
       link.addEventListener("click", () => ctx.open(part.path));
     }
+  }
+
+  // What the parts' own words say about each other: only what's written is compared.
+  const hints = ctx.settings.hintsOn ? compatHints(build) : [];
+  if (hints.length) {
+    const box = root.createDiv({ cls: "brewin-bikes-compat" });
+    for (const h of hints) {
+      const row = box.createDiv({ cls: `brewin-bikes-compat-row is-${h.level}` });
+      setIcon(row.createSpan({ cls: "brewin-bikes-compat-icon" }), h.level === "clash" ? "alert-triangle" : "info");
+      const text = row.createDiv();
+      text.createSpan({ text: h.text + " " });
+      h.parts.forEach((p, i) => {
+        const link = text.createSpan({ cls: "brewin-bikes-link", text: p.title });
+        link.addEventListener("click", () => ctx.open(p.path));
+        if (i < h.parts.length - 1) text.createSpan({ text: " · " });
+      });
+    }
+    box.createDiv({ cls: "brewin-bikes-muted", text: "Read from the parts' titles and specs. Fix the note if it's wrong." });
   }
 }
 
@@ -309,15 +386,24 @@ function renderSlotRow(
 
   const def = SLOT_BY_ID.get(slot.id);
   if (!def) return;
-  const fit = body.createEl("button", { cls: "brewin-bikes-chip brewin-bikes-fit", text: parts.length ? "⇄ Replace" : "＋ Fit a part" });
-  fit.addEventListener("click", () => new PartPickerModal(ctx, build, def.id, parts[0] ?? null).open());
-
   if (!parts.length) {
-    body.createDiv({ cls: "brewin-bikes-hint", text: `Nothing recorded in this slot. Fit an existing part note, or create one.` });
+    // An empty place on the drawing: the new part is one tap away, slot and bike already filled in.
+    const have = candidatesFor(ctx.garage, def.id, build.bike.title).length;
+    const add = body.createDiv({ cls: "brewin-bikes-addrow" });
+    add.createEl("button", { cls: "brewin-bikes-chip is-cta", text: `＋ New ${def.label.toLowerCase()}` }).addEventListener("click", () => {
+      new PartModal(ctx, [def.id], { bike: build.bike.title, atKm: build.km }).open();
+    });
+    if (have) {
+      add.createEl("button", { cls: "brewin-bikes-chip", text: `Fit one I have (${have})` }).addEventListener("click", () => new PartPickerModal(ctx, build, def.id, null).open());
+    }
+    body.createDiv({ cls: "brewin-bikes-hint", text: `Nothing recorded here yet. A new one goes on ${build.bike.title} from today, at ${km(build.km)} on its odometer.` });
     return;
   }
+  const fit = body.createEl("button", { cls: "brewin-bikes-chip brewin-bikes-fit", text: "⇄ Replace" });
+  fit.addEventListener("click", () => new PartPickerModal(ctx, build, def.id, parts[0] ?? null).open());
   for (const part of parts) {
     const pairedElsewhere = part.slots.find((s) => s !== slot.id);
     renderPartCard(body, ctx, build, part, wearOf(part, odoOf(build), today), { splitKeep: pairedElsewhere ? slot.id : undefined });
   }
+  if (!wheelPages && ctx.settings.pressureOn && /-tyre$/.test(slot.id)) renderPressure(body, ctx, build);
 }

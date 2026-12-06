@@ -92,6 +92,7 @@ export function buildGarage(bikes: Bike[], parts: Part[], allRides: Ride[], toda
     byPath,
     stock,
     unclaimedRides: unclaimedRides.sort((a, b) => b.date.localeCompare(a.date)),
+    lastSync: null,
   };
 }
 

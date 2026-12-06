@@ -21,10 +21,36 @@ export interface BrewinBikesSettings {
   lowStock: number;
   /** Retired bikes and parts stay out of the diagram and the due list unless this is on. */
   includeRetired: boolean;
+  /** For the tyre-pressure helper; null until the rider says. Kept in this device's settings only. */
+  riderKg: number | null;
+  /** Make a Brewin Planner task by itself when a part falls due (otherwise only on a tap). */
+  autoTasks: boolean;
+  /** Put in front of prices and costs. */
+  currency: string;
+  // Feature switches: off hides the feature; nothing in the notes changes.
+  /** The Shelf tab: spares and stock. */
+  shelfOn: boolean;
+  /** The wheels page: wheels, hubs and tyres as one, wheelsets. Off, each is its own slot. */
+  wheelsetsOn: boolean;
+  /** Rides: the Assign rides window, the not-on-any-bike nag and the Garmin sync line. */
+  ridesOn: boolean;
+  /** History & costs under the drawing, and prices. */
+  costsOn: boolean;
+  /** The tyre-pressure helper. */
+  pressureOn: boolean;
+  /** The pre-ride check. */
+  preRideOn: boolean;
+  /** Compatibility hints under the drawing. */
+  hintsOn: boolean;
+  /** Brewin Planner tasks for parts that are due. */
+  plannerOn: boolean;
   settingsVersion: number;
 }
 
 export const SETTINGS_VERSION = 2;
+
+export type FeatureKey = "shelfOn" | "wheelsetsOn" | "ridesOn" | "costsOn" | "pressureOn" | "preRideOn" | "hintsOn" | "plannerOn";
+export const FEATURES: FeatureKey[] = ["shelfOn", "wheelsetsOn", "ridesOn", "costsOn", "pressureOn", "preRideOn", "hintsOn", "plannerOn"];
 
 export const DEFAULT_SETTINGS: BrewinBikesSettings = {
   // Siblings under a namespace, deliberately — never parent and child. Tag matching counts nested
@@ -39,6 +65,17 @@ export const DEFAULT_SETTINGS: BrewinBikesSettings = {
   defaultBike: "",
   lowStock: 1,
   includeRetired: false,
+  currency: "£",
+  autoTasks: false,
+  shelfOn: true,
+  wheelsetsOn: true,
+  ridesOn: true,
+  costsOn: true,
+  pressureOn: true,
+  preRideOn: true,
+  hintsOn: true,
+  plannerOn: true,
+  riderKg: null,
   settingsVersion: SETTINGS_VERSION,
 };
 
@@ -60,6 +97,10 @@ export function migrateSettings(saved: unknown): BrewinBikesSettings {
   if (!merged.bikesFolder.trim()) merged.bikesFolder = DEFAULT_SETTINGS.bikesFolder;
   if (!merged.partsFolder.trim()) merged.partsFolder = DEFAULT_SETTINGS.partsFolder;
   if (!Number.isFinite(merged.lowStock) || merged.lowStock < 0) merged.lowStock = DEFAULT_SETTINGS.lowStock;
+  for (const k of FEATURES) if (typeof merged[k] !== "boolean") merged[k] = DEFAULT_SETTINGS[k];
+  if (typeof merged.autoTasks !== "boolean") merged.autoTasks = false;
+  if (typeof merged.currency !== "string") merged.currency = DEFAULT_SETTINGS.currency;
+  if (merged.riderKg !== null && !(typeof merged.riderKg === "number" && merged.riderKg > 0 && merged.riderKg < 400)) merged.riderKg = null;
   merged.settingsVersion = SETTINGS_VERSION;
   return merged;
 }

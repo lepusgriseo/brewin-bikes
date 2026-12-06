@@ -1,3 +1,4 @@
+import { UndoStack, stepLabel, undoAction } from "./undo";
 import { App, CachedMetadata, normalizePath, TFile, TFolder } from "obsidian";
 import { BrewinBikesSettings } from "./settingsData";
 import { bikeFromNote, hasTag, isRide, NoteInput, partFromNote, pick, rideFromNote } from "./parse";
@@ -31,6 +32,8 @@ export interface NewPartFields {
   intervalMonths: number | null;
   quantity: number;
   purchased: string;
+  /** What it cost; null writes nothing. */
+  price?: number | null;
   /** Set when the part is being created straight into a slot from the diagram. */
   fitTo: { bike: string; atKm: number } | null;
 }
@@ -94,7 +97,19 @@ export class BikeStore {
   /** One pass over the vault for all three kinds — each used to walk every note on its own. */
   private scan(today: string): Garage {
     const notes = this.notes();
-    return buildGarage(this.readBikes(notes), this.readParts(notes), this.readRides(notes), today);
+    return { ...buildGarage(this.readBikes(notes), this.readParts(notes), this.readRides(notes), today), lastSync: this.readLastSync(notes) };
+  }
+
+  /** garmin-sync stamps every note it writes; the newest stamp is the last sync, ride or not. */
+  private readLastSync(notes: { input: NoteInput }[]): string | null {
+    let last: string | null = null;
+    for (const { input } of notes) {
+      if (!this.inFolder(input.path, this.settings.activitiesFolder)) continue;
+      const v = input.frontmatter.garmin_synced;
+      const s = v instanceof Date ? v.toISOString() : typeof v === "string" ? v : null;
+      if (s && /^\d{4}-\d{2}-\d{2}/.test(s) && (!last || Date.parse(s) > Date.parse(last))) last = s;
+    }
+    return last;
   }
 
   private readBikes(notes: { input: NoteInput; tags: string[] }[]): Bike[] {
@@ -183,61 +198,139 @@ export class BikeStore {
   private async edit(path: string, mutate: (fm: Record<string, unknown>) => void): Promise<void> {
     const file = this.fileFor(path);
     if (!file) return;
-    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-      mutate(fm);
-      (fm).modified = this.today();
-    });
+    await this.recorded(file, () =>
+      this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+        mutate(fm);
+        (fm).modified = this.today();
+      })
+    );
+  }
+
+  // ── Undo ──────────────────────────────────────────────────────────────────
+
+  readonly undo = new UndoStack();
+  /** What the current action is called on the Undo button; set by `as`. */
+  private label: string | null = null;
+  /** Listeners told when the undo stack changes (the view's Undo button). */
+  private undoListeners: (() => void)[] = [];
+
+  onUndoChange(fn: () => void): void {
+    this.undoListeners.push(fn);
+  }
+
+  private async as<T>(label: string, fn: () => Promise<T>): Promise<T> {
+    const outer = this.label;
+    this.label = outer ?? label;
+    try {
+      return await fn();
+    } finally {
+      this.label = outer;
+    }
+  }
+
+  /** Runs a write to `file` and records the text before and after it. */
+  private async recorded(file: TFile, write: () => Promise<unknown>): Promise<void> {
+    const before = await this.app.vault.read(file);
+    await write();
+    this.record(file.path, before, await this.app.vault.read(file));
+  }
+
+  private record(path: string, before: string | null, after: string): void {
+    const name = path.split("/").pop()!.replace(/\.md$/, "");
+    this.undo.record({ path, before, after, label: this.label ?? `change ${name}` }, Date.now());
+    this.undoListeners.forEach((f) => f());
+  }
+
+  /** What Undo would undo, or null. */
+  undoLabel(): string | null {
+    const s = this.undo.peek();
+    return s ? stepLabel(s) : null;
+  }
+
+  /**
+   * Undoes the last step: each note back to its text before it, a note the step made to the trash,
+   * and a note edited by hand since left as it is.
+   */
+  async undoLast(): Promise<{ label: string; done: number; skipped: string[] } | null> {
+    const step = this.undo.pop();
+    if (!step) return null;
+    const skipped: string[] = [];
+    let done = 0;
+    for (const e of [...step.entries].reverse()) {
+      const f = this.app.vault.getAbstractFileByPath(e.path);
+      const current = f instanceof TFile ? await this.app.vault.read(f) : null;
+      const act = undoAction(e, current);
+      if (act.kind === "skip" || !(f instanceof TFile)) {
+        skipped.push(`${e.path.split("/").pop()!.replace(/\.md$/, "")} (${act.kind === "skip" ? act.why : "it's gone"})`);
+        continue;
+      }
+      done++;
+      if (act.kind === "trash") await this.app.fileManager.trashFile(f);
+      else await this.app.vault.modify(f, act.text);
+    }
+    this.invalidate();
+    this.undoListeners.forEach((f) => f());
+    return { label: stepLabel(step), done, skipped };
   }
 
   async createBike(fields: NewBikeFields): Promise<TFile> {
-    await this.ensureFolder(this.settings.bikesFolder);
-    const path = this.uniquePath(this.settings.bikesFolder, fields.title, "Bike");
-    const lines = ["---", `up: "[[${this.settings.hubNote}]]"`, "tags:", `  - ${this.settings.bikeTag}`, "status: active", `type: ${fields.type}`];
-    if (fields.make) lines.push(`make: ${fields.make}`);
-    if (fields.model) lines.push(`model: ${fields.model}`);
-    if (fields.year !== null) lines.push(`year: ${fields.year}`);
-    if (fields.size) lines.push(`size: ${fields.size}`);
-    if (fields.wheelSize) lines.push(`wheel_size: ${fields.wheelSize}`);
-    lines.push(
-      `odometer_base_km: ${fields.baseKm}`,
-      `created: ${this.today()}`,
-      `modified: ${this.today()}`,
-      "---",
-      "",
-      `# ${fields.title}`,
-      "",
-      "> Distance is `odometer_base_km` plus every ride note that names this bike.",
-      "",
-      "## Service log",
-      "",
-      "## Notes",
-      ""
-    );
-    return this.app.vault.create(path, lines.join("\n"));
+    return this.as(`new bike ${fields.title}`, async () => {
+      await this.ensureFolder(this.settings.bikesFolder);
+      const path = this.uniquePath(this.settings.bikesFolder, fields.title, "Bike");
+      const lines = ["---", `up: "[[${this.settings.hubNote}]]"`, "tags:", `  - ${this.settings.bikeTag}`, "status: active", `type: ${fields.type}`];
+      if (fields.make) lines.push(`make: ${fields.make}`);
+      if (fields.model) lines.push(`model: ${fields.model}`);
+      if (fields.year !== null) lines.push(`year: ${fields.year}`);
+      if (fields.size) lines.push(`size: ${fields.size}`);
+      if (fields.wheelSize) lines.push(`wheel_size: ${fields.wheelSize}`);
+      lines.push(
+        `odometer_base_km: ${fields.baseKm}`,
+        `created: ${this.today()}`,
+        `modified: ${this.today()}`,
+        "---",
+        "",
+        `# ${fields.title}`,
+        "",
+        "> Distance is `odometer_base_km` plus every ride note that names this bike.",
+        "",
+        "## Service log",
+        "",
+        "## Notes",
+        ""
+      );
+      const made = await this.app.vault.create(path, lines.join("\n"));
+      this.record(made.path, null, await this.app.vault.read(made));
+      return made;
+    });
   }
 
   async createPart(fields: NewPartFields): Promise<TFile> {
-    await this.ensureFolder(this.settings.partsFolder);
-    const path = this.uniquePath(this.settings.partsFolder, fields.title, "Part");
-    const fitting = fields.fitTo;
-    const lines = ["---", `up: "[[${this.settings.hubNote}]]"`, "tags:", `  - ${this.settings.partTag}`];
-    const slotText = slotsToText(fields.slots);
-    if (slotText) lines.push(`slot: ${slotText}`);
-    if (fields.make) lines.push(`make: ${fields.make}`);
-    if (fields.model) lines.push(`model: ${fields.model}`);
-    if (fields.spec) lines.push(`spec: ${fields.spec}`);
-    if (fields.setup) lines.push(`setup: ${fields.setup}`);
-    lines.push(`status: ${fitting ? "fitted" : fields.status}`);
-    if (fitting) {
-      lines.push(`fitted_to: "[[${fitting.bike}]]"`, `fitted_on: ${this.today()}`, `fitted_at_km: ${Math.round(fitting.atKm)}`);
-    } else if (fields.quantity > 1) {
-      lines.push(`quantity: ${fields.quantity}`);
-    }
-    if (fields.intervalKm !== null) lines.push(`service_interval_km: ${fields.intervalKm}`);
-    if (fields.intervalMonths !== null) lines.push(`service_interval_months: ${fields.intervalMonths}`);
-    if (fields.purchased) lines.push(`purchased: ${fields.purchased}`);
-    lines.push(`created: ${this.today()}`, `modified: ${this.today()}`, "---", "", `# ${fields.title}`, "", "## Service log", "", "## Notes", "");
-    return this.app.vault.create(path, lines.join("\n"));
+    return this.as(`new part ${fields.title}`, async () => {
+      await this.ensureFolder(this.settings.partsFolder);
+      const path = this.uniquePath(this.settings.partsFolder, fields.title, "Part");
+      const fitting = fields.fitTo;
+      const lines = ["---", `up: "[[${this.settings.hubNote}]]"`, "tags:", `  - ${this.settings.partTag}`];
+      const slotText = slotsToText(fields.slots);
+      if (slotText) lines.push(`slot: ${slotText}`);
+      if (fields.make) lines.push(`make: ${fields.make}`);
+      if (fields.model) lines.push(`model: ${fields.model}`);
+      if (fields.spec) lines.push(`spec: ${fields.spec}`);
+      if (fields.setup) lines.push(`setup: ${fields.setup}`);
+      lines.push(`status: ${fitting ? "fitted" : fields.status}`);
+      if (fitting) {
+        lines.push(`fitted_to: "[[${fitting.bike}]]"`, `fitted_on: ${this.today()}`, `fitted_at_km: ${Math.round(fitting.atKm)}`);
+      } else if (fields.quantity > 1) {
+        lines.push(`quantity: ${fields.quantity}`);
+      }
+      if (fields.intervalKm !== null) lines.push(`service_interval_km: ${fields.intervalKm}`);
+      if (fields.intervalMonths !== null) lines.push(`service_interval_months: ${fields.intervalMonths}`);
+      if (fields.purchased) lines.push(`purchased: ${fields.purchased}`);
+      if (fields.price != null) lines.push(`price: ${fields.price}`);
+      lines.push(`created: ${this.today()}`, `modified: ${this.today()}`, "---", "", `# ${fields.title}`, "", "## Service log", "", "## Notes", "");
+      const made = await this.app.vault.create(path, lines.join("\n"));
+      this.record(made.path, null, await this.app.vault.read(made));
+      return made;
+    });
   }
 
   /**
@@ -248,14 +341,16 @@ export class BikeStore {
    * act, because a bike can legitimately carry two of something.
    */
   async fitPart(part: Part, bikeTitle: string, atKm: number): Promise<void> {
-    await this.edit(part.path, (fm) => {
-      fm.fitted_to = `[[${bikeTitle}]]`;
-      fm.status = "fitted";
-      fm.fitted_on = this.today();
-      fm.fitted_at_km = Math.round(atKm);
-      delete fm.removed_on;
-      // Quantity is a shelf concept; a fitted part is exactly one thing.
-      delete fm.quantity;
+    return this.as(`fit ${part.title}`, async () => {
+      await this.edit(part.path, (fm) => {
+        fm.fitted_to = `[[${bikeTitle}]]`;
+        fm.status = "fitted";
+        fm.fitted_on = this.today();
+        fm.fitted_at_km = Math.round(atKm);
+        delete fm.removed_on;
+        // Quantity is a shelf concept; a fitted part is exactly one thing.
+        delete fm.quantity;
+      });
     });
   }
 
@@ -265,34 +360,30 @@ export class BikeStore {
    * the rides on record and offers it — never assumed.
    */
   async startClocks(parts: Part[], date: string, atKm: number): Promise<void> {
-    for (const part of parts) {
-      await this.edit(part.path, (fm) => {
-        fm.fitted_on = date;
-        fm.fitted_at_km = Math.round(atKm);
-      });
-    }
-  }
-
-  /** Puts back what `removePart` changed, from the part as it was read just before — the Undo. */
-  async undoRemove(part: Part): Promise<void> {
-    await this.edit(part.path, (fm) => {
-      if (part.fittedTo) fm.fitted_to = `[[${part.fittedTo}]]`;
-      else delete fm.fitted_to;
-      if (part.fittedAtKm !== null) fm.fitted_at_km = part.fittedAtKm;
-      else delete fm.fitted_at_km;
-      fm.status = part.status;
-      if (part.removedOn) fm.removed_on = part.removedOn;
-      else delete fm.removed_on;
+    return this.as("start the clocks", async () => {
+      for (const part of parts) {
+        await this.edit(part.path, (fm) => {
+          fm.fitted_on = date;
+          fm.fitted_at_km = Math.round(atKm);
+        });
+      }
     });
   }
 
+
+
   /** Takes a part off. `status` says whether it goes back on the shelf or in the bin. */
   async removePart(part: Part, status: Exclude<PartStatus, "fitted">): Promise<void> {
-    await this.edit(part.path, (fm) => {
-      delete fm.fitted_to;
-      delete fm.fitted_at_km;
-      fm.status = status;
-      fm.removed_on = this.today();
+    return this.as(status === "spare" ? `${part.title} to the shelf` : `retire ${part.title}`, async () => {
+      await this.closeTask(part.path);
+      await this.edit(part.path, (fm) => {
+        // Kept so the bike's history and costs still count it once it's off.
+        if (part.fittedTo) fm.removed_from = `[[${part.fittedTo}]]`;
+        delete fm.fitted_to;
+        delete fm.fitted_at_km;
+        fm.status = status;
+        fm.removed_on = this.today();
+      });
     });
   }
 
@@ -328,7 +419,9 @@ export class BikeStore {
    * front tyre re-entered by hand, losing its fitting date and its accumulated mileage.
    */
   async splitPair(part: Part, keep: SlotId): Promise<void> {
-    await this.setPartSlots(part, [keep]);
+    return this.as(`split ${part.title}`, async () => {
+      await this.setPartSlots(part, [keep]);
+    });
   }
 
   async setIntervals(part: Part, km: number | null, months: number | null): Promise<void> {
@@ -337,6 +430,16 @@ export class BikeStore {
       else fm.service_interval_km = km;
       if (months === null) delete fm.service_interval_months;
       else fm.service_interval_months = months;
+    });
+  }
+
+  /** What a part cost; null clears it. */
+  async setPrice(part: Part, price: number | null): Promise<void> {
+    return this.as(`${part.title}'s price`, async () => {
+      await this.edit(part.path, (fm) => {
+        if (price === null) delete fm.price;
+        else fm.price = price;
+      });
     });
   }
 
@@ -350,6 +453,53 @@ export class BikeStore {
   async setBaseKm(bike: Bike, km: number): Promise<void> {
     await this.edit(bike.path, (fm) => {
       fm.odometer_base_km = Math.round(km);
+    });
+  }
+
+  /** The bike's weight, for the tyre-pressure helper; null clears it. */
+  async setBikeWeight(bike: Bike, kg: number | null): Promise<void> {
+    await this.edit(bike.path, (fm) => {
+      if (kg === null) delete fm.weight_kg;
+      else fm.weight_kg = Math.round(kg * 10) / 10;
+    });
+  }
+
+  /** Records the Planner task made for a part. */
+  async setPlannerTask(path: string, taskPath: string): Promise<void> {
+    const base = taskPath.split("/").pop()!.replace(/\.md$/, "");
+    await this.edit(path, (fm) => {
+      fm.planner_task = `[[${base}]]`;
+    });
+  }
+
+  /**
+   * The part was dealt with: tick its Planner task done (as an edit in a Base would; the Planner
+   * reconciles it) and forget it. A task already done or deleted is left alone.
+   */
+  async closeTask(path: string): Promise<void> {
+    const file = this.fileFor(path);
+    const fm = file ? this.app.metadataCache.getFileCache(file)?.frontmatter : undefined;
+    const link = typeof fm?.planner_task === "string" ? fm.planner_task.replace(/^\[\[|\]\]$/g, "").split("|")[0] : null;
+    if (!file || !link) return;
+    const task = this.app.metadataCache.getFirstLinkpathDest(link, path);
+    const status = task ? String(this.app.metadataCache.getFileCache(task)?.frontmatter?.status ?? "") : "done";
+    if (task && status !== "done" && status !== "cancelled") {
+      await this.recorded(task, () =>
+        this.app.fileManager.processFrontMatter(task, (t: Record<string, unknown>) => {
+          t.status = "done";
+          t.completed = this.today();
+        })
+      );
+    }
+    await this.edit(path, (f) => {
+      delete f.planner_task;
+    });
+  }
+
+  /** Dates a pre-ride check on the bike note. */
+  async logCheck(bike: Bike): Promise<void> {
+    await this.edit(bike.path, (fm) => {
+      fm.last_check = this.today();
     });
   }
 
@@ -378,18 +528,21 @@ export class BikeStore {
    * The frontmatter date is what restarts the calendar clock; the body line is the history, and is
    * appended so that everything already written in the note survives untouched.
    */
-  async logService(path: string, what: string): Promise<void> {
-    await this.edit(path, (fm) => {
-      fm.last_service = this.today();
-    });
-    const file = this.fileFor(path);
-    if (!file) return;
-    const entry = `- ${this.today()} — ${what.trim() || "serviced"}`;
-    await this.app.vault.process(file, (text) => {
-      const heading = /^##\s+Service log\s*$/m.exec(text);
-      if (!heading) return `${text.replace(/\s*$/, "")}\n\n## Service log\n\n${entry}\n`;
-      const at = heading.index + heading[0].length;
-      return `${text.slice(0, at)}\n${entry}${text.slice(at)}`;
+  async logService(path: string, what: string, cost: number | null = null, currency = "£"): Promise<void> {
+    return this.as(`service ${path.split("/").pop()!.replace(/\.md$/, "")}`, async () => {
+      await this.closeTask(path);
+      await this.edit(path, (fm) => {
+        fm.last_service = this.today();
+      });
+      const file = this.fileFor(path);
+      if (!file) return;
+      const entry = `- ${this.today()} — ${what.trim() || "serviced"}${cost !== null ? ` · ${currency}${cost.toFixed(2).replace(/\.00$/, "")}` : ""}`;
+      await this.recorded(file, () => this.app.vault.process(file, (text) => {
+        const heading = /^##\s+Service log\s*$/m.exec(text);
+        if (!heading) return `${text.replace(/\s*$/, "")}\n\n## Service log\n\n${entry}\n`;
+        const at = heading.index + heading[0].length;
+        return `${text.slice(0, at)}\n${entry}${text.slice(at)}`;
+      }));
     });
   }
 
@@ -399,11 +552,14 @@ export class BikeStore {
     for (const path of paths) {
       const file = this.fileFor(path);
       if (!file) continue;
-      await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-        const data = fm;
-        if (bikeTitle === null) delete data.bike;
-        else data.bike = `[[${bikeTitle}]]`;
-      });
+      await this.as(bikeTitle ? `assign rides to ${bikeTitle}` : "unassign rides", () =>
+        this.recorded(file, () =>
+          this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+            if (bikeTitle === null) delete fm.bike;
+            else fm.bike = `[[${bikeTitle}]]`;
+          })
+        )
+      );
       done += 1;
     }
     return done;

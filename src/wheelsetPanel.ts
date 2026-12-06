@@ -5,6 +5,7 @@
 // pair is drawn spanning both columns — which is the whole point: a pair of tyres is one job and
 // one record, not two.
 
+import { renderPressure } from "./pressureCard";
 import { odoOf } from "./garage";
 import { PAIR_SLOT, SLOT_BY_ID, SlotId, WHEELSET_SLOTS } from "./slots";
 import { Build, Part, TyreSetup } from "./types";
@@ -117,6 +118,7 @@ export function renderWheelset(panel: HTMLElement, ctx: ViewContext, build: Buil
   note.setText(
     `Fitting a pair writes one note covering both sides. When one wears out first, use “keep front only” to break the pair — the surviving side keeps its fitting date and its mileage. Hubs are optional: record them when their bearings are serviced on their own clock.`
   );
+  if (ctx.settings.pressureOn) renderPressure(panel, ctx, build);
 }
 
 /** Label used on the pair chips elsewhere in the UI. */

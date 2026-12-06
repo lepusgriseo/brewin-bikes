@@ -8,8 +8,10 @@ import { SLOT_BY_ID } from "./slots";
 import { km, ViewContext } from "./viewContext";
 import { ServiceModal } from "./serviceModal";
 import { StartClockModal } from "./startClockModal";
-import { Build, Part } from "./types";
+import { Build, Part, Wear } from "./types";
 import { clockGap } from "./wear";
+import { Notice } from "obsidian";
+import { makeWearTask, plannerApi, taskFile, taskOpen } from "./wearTask";
 
 export function renderService(root: HTMLElement, ctx: ViewContext): void {
   const due = allDue(ctx.garage);
@@ -53,9 +55,31 @@ export function renderService(root: HTMLElement, ctx: ViewContext): void {
     if (def) {
       actions.createEl("button", { cls: "brewin-bikes-chip", text: "⇄ Replace" }).addEventListener("click", () => ctx.focusSlot(build.bike.title, def.id));
     }
+    plannerButton(actions, ctx, build, wear);
   }
 
   renderUntracked(root, ctx);
+}
+
+/** "→ Planner" makes the task; once made, "✓ In Planner" opens it. Hidden without the Planner. */
+function plannerButton(actions: HTMLElement, ctx: ViewContext, build: Build, wear: Wear): void {
+  const api = ctx.settings.plannerOn ? plannerApi(ctx.app) : null;
+  if (!api) return;
+  const file = taskFile(ctx.app, wear.part.plannerTask, wear.part.path);
+  if (taskOpen(ctx.app, file)) {
+    const b = actions.createEl("button", { cls: "brewin-bikes-chip is-done", text: "✓ In Planner" });
+    b.setAttr("aria-label", `Open the Planner task for ${wear.part.title}`);
+    b.addEventListener("click", () => ctx.open(file!.path));
+    return;
+  }
+  const b = actions.createEl("button", { cls: "brewin-bikes-chip", text: "→ Planner task" });
+  b.addEventListener("click", () => {
+    b.disabled = true;
+    void makeWearTask(ctx.app, ctx.store, build, wear).then((path) => {
+      if (path) new Notice("Task added to Brewin Planner, for today.");
+      ctx.refresh();
+    });
+  });
 }
 
 /**

@@ -53,8 +53,8 @@ export function riddenOn(part: Part, odo: number | Odometer | null): number | nu
 }
 
 /** Above this fraction of an interval a part is worth looking at; at 1.0 it is out of time. */
-const WORN_AT = 0.7;
-const DUE_AT = 0.9;
+export const WORN_AT = 0.7;
+export const DUE_AT = 0.9;
 
 export function daysBetween(fromIso: string, toIso: string): number {
   const from = Date.parse(fromIso + "T00:00:00Z");
@@ -172,4 +172,39 @@ export function shade(wear: Wear): WearLevel | "steady" {
 
 export function needsAttention(wear: Wear): boolean {
   return wear.level === "due" || wear.level === "overdue";
+}
+
+/**
+ * The meter in words: which clock it runs on, how far along each is, and what starts each again.
+ * The distance clock runs from fitting and only a new part resets it (a chain doesn't un-stretch
+ * when cleaned); the month clock runs from the last service, so logging one starts it again.
+ */
+export function explainWear(w: Wear, dateText: (iso: string) => string = (d) => d): string[] {
+  const p = w.part;
+  const out: string[] = [];
+  const pct = (f: number) => `${Math.round(f * 100)}%`;
+  const byKm = p.intervalKm !== null && p.intervalKm > 0;
+  const byMonths = p.intervalMonths !== null && p.intervalMonths > 0;
+  if (!byKm && !byMonths) {
+    out.push("No meter: this part has no service interval. Set one in distance or months to start it.");
+    return out;
+  }
+  if (byKm) {
+    if (w.ridden === null) out.push(`Distance, every ${humanKm(p.intervalKm!)}: not running yet. It needs the odometer when the part went on.`);
+    else out.push(`Distance, every ${humanKm(p.intervalKm!)}: ${humanKm(w.ridden)} ridden since it went on${p.fittedOn ? ` (${dateText(p.fittedOn)})` : ""}, ${pct(w.ridden / p.intervalKm!)}. Only fitting a new one starts this again: a service doesn't.`);
+  }
+  if (byMonths) {
+    const since = p.lastService ?? p.fittedOn;
+    if (!since || w.daysLeft === null) out.push(`Time, every ${p.intervalMonths} month${p.intervalMonths === 1 ? "" : "s"}: not running yet. It needs the date it went on.`);
+    else {
+      const from = p.lastService ? `its last service (${dateText(p.lastService)})` : `the day it went on (${dateText(since)})`;
+      const left = w.daysLeft >= 0 ? `${humanDays(w.daysLeft)} left` : `${humanDays(w.daysLeft)} over`;
+      out.push(`Time, every ${p.intervalMonths} month${p.intervalMonths === 1 ? "" : "s"}: counted from ${from}, ${left}. Logging a service starts this again.`);
+    }
+  }
+  if (w.fraction !== null) {
+    const both = byKm && byMonths && w.ridden !== null && w.daysLeft !== null;
+    out.push(`${both ? "The bar shows whichever clock is further along. " : ""}It turns amber at ${pct(WORN_AT)}, due at ${pct(DUE_AT)} and overdue at 100%.`);
+  }
+  return out;
 }

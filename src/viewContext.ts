@@ -13,6 +13,8 @@ export interface ViewContext {
   bike: string | null;
   open(path: string): void;
   refresh(): void;
+  /** Saves the plugin's settings (and redraws). */
+  saveSettings(): Promise<void>;
   selectBike(title: string): void;
   /** Jump to the diagram with a slot already open — used by the parts and service tabs. */
   focusSlot(bike: string, slot: string): void;

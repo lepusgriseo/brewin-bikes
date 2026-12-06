@@ -1,3 +1,5 @@
+import { undoLast } from "./undoNotice";
+import { makeDueTasks } from "./wearTask";
 import { getAllTags, Notice, Plugin, TAbstractFile, TFile, WorkspaceLeaf } from "obsidian";
 import { BrewinBikesSettings, BrewinBikesSettingTab, migrateSettings } from "./settings";
 import { BikeStore } from "./bikeStore";
@@ -37,7 +39,11 @@ export default class BrewinBikesPlugin extends Plugin {
     this.addCommand({
       id: "claim-rides",
       name: "Assign rides to a bike",
-      callback: () => void this.activate().then(() => this.openRides()),
+      checkCallback: (checking) => {
+        if (!this.settings.ridesOn) return false;
+        if (!checking) void this.activate().then(() => this.openRides());
+        return true;
+      },
     });
 
     this.addCommand({
@@ -71,6 +77,18 @@ export default class BrewinBikesPlugin extends Plugin {
         return ok;
       },
     });
+
+    this.addCommand({
+      id: "undo",
+      name: "Undo the last change",
+      checkCallback: (checking) => {
+        if (!this.store.undoLabel()) return false;
+        if (!checking) void undoLast(this.store, () => this.refreshViews());
+        return true;
+      },
+    });
+    // The toolbar's Undo button comes and goes with the stack.
+    this.store.onUndoChange(() => this.queueRefresh());
 
     this.addSettingTab(new BrewinBikesSettingTab(this.app, this));
 
@@ -139,7 +157,16 @@ export default class BrewinBikesPlugin extends Plugin {
     window.setTimeout(() => {
       this.refreshQueued = false;
       this.refreshViews();
+      void this.autoTasks();
     }, 300);
+  }
+
+  private tasksMade = new Set<string>();
+  /** With "Planner tasks by themselves" on: a task for each part that has just fallen due. */
+  private async autoTasks(): Promise<void> {
+    if (!this.settings.plannerOn || !this.settings.autoTasks) return;
+    const n = await makeDueTasks(this.app, this.store, this.store.garage().builds, this.tasksMade);
+    if (n) new Notice(`Brewin Bikes: ${n} part${n === 1 ? "" : "s"} due, added to Brewin Planner.`);
   }
 
   async loadSettings(): Promise<void> {

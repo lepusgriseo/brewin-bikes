@@ -1,3 +1,4 @@
+import { money } from "./parse";
 import { Modal, Notice, Setting } from "obsidian";
 import { NewPartFields } from "./bikeStore";
 import { defaultIntervals, GROUP_LABELS, PAIR_SLOT, PairKey, SLOTS, slotsFor, SLOT_BY_ID, SlotId, slotsFromText, slotsToText } from "./slots";
@@ -26,12 +27,14 @@ export class PartModal extends Modal {
       intervalMonths: iv.months,
       quantity: 1,
       purchased: "",
+      price: null,
       fitTo,
     };
   }
 
   onOpen(): void {
-    this.titleEl.setText(this.fields.fitTo ? `New part for ${this.fields.fitTo.bike}` : "New part");
+    const what = this.fields.slots.length === 1 ? (SLOT_BY_ID.get(this.fields.slots[0])?.label.toLowerCase() ?? "part") : "part";
+    this.titleEl.setText(this.fields.fitTo ? `New ${what} for ${this.fields.fitTo.bike}` : `New ${what}`);
     const { contentEl } = this;
     contentEl.addClass("brewin-bikes-modal");
 
@@ -106,6 +109,18 @@ export class PartModal extends Modal {
           this.fields.spec = v;
         })
       );
+
+    if (this.ctx.settings.costsOn) new Setting(contentEl)
+      .setName("Price")
+      .setDesc("What it cost. Optional; it goes into the bike's costs and cost per km.")
+      .addText((t) => {
+        t.inputEl.setAttr("inputmode", "decimal");
+        t.setPlaceholder("0.00")
+          .setValue(this.fields.price == null ? "" : String(this.fields.price))
+          .onChange((v) => {
+            this.fields.price = money(v);
+          });
+      });
 
     // Only tyres and wheels hold air, so only they get asked how.
     if (this.fields.slots.some((s) => /-(tyre|wheel)$/.test(s))) {

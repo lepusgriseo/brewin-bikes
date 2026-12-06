@@ -13,6 +13,8 @@ export function bike(over: Partial<Bike> = {}): Bike {
     type: "geared",
     status: "active",
     baseKm: 0,
+    weightKg: null,
+    lastCheck: null,
     notes: null,
     ...over,
   };
@@ -37,6 +39,9 @@ export function part(over: Partial<Part> = {}): Part {
     intervalMonths: null,
     lastService: null,
     purchased: null,
+    price: null,
+    removedFrom: null,
+    plannerTask: null,
     quantity: 1,
     notes: null,
     ...over,

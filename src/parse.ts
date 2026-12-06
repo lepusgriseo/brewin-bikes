@@ -106,6 +106,14 @@ function partStatus(value: unknown, fittedTo: string | null): PartStatus {
   return fittedTo ? "fitted" : "spare";
 }
 
+/** "£24.99", "24.99", 25 → a number; anything else → null. */
+export function money(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) && v >= 0 ? v : null;
+  if (typeof v !== "string") return null;
+  const s = v.replace(/[£$€,\s]/g, "");
+  return /^\d+(\.\d+)?$/.test(s) ? Number(s) : null;
+}
+
 export function bikeFromNote(input: NoteInput): Bike {
   const fm = input.frontmatter;
   const statusText = str(pick(fm, "status"))?.toLowerCase();
@@ -120,6 +128,8 @@ export function bikeFromNote(input: NoteInput): Bike {
     type: bikeTypeFromText(pick(fm, "type", "drivetrain", "gearing")),
     status: BIKE_STATUSES.find((s) => s === statusText) ?? "active",
     baseKm: num(pick(fm, "odometer_base_km", "base_km", "odometer_km", "odometer")) ?? 0,
+    weightKg: num(pick(fm, "weight_kg", "weight")),
+    lastCheck: isoDate(pick(fm, "last_check")),
     notes: str(pick(fm, "notes", "note")),
   };
 }
@@ -147,6 +157,9 @@ export function partFromNote(input: NoteInput): Part {
     intervalMonths: num(pick(fm, "service_interval_months", "interval_months", "replace_after_months")),
     lastService: isoDate(pick(fm, "last_service", "serviced", "last_serviced")),
     purchased: isoDate(pick(fm, "purchased", "bought")),
+    price: money(pick(fm, "price", "cost", "bought_price")),
+    removedFrom: linkTarget(pick(fm, "removed_from")),
+    plannerTask: linkTarget(pick(fm, "planner_task")),
     quantity: quantity !== null && quantity > 0 ? Math.round(quantity) : 1,
     notes: str(pick(fm, "notes", "note")),
   };

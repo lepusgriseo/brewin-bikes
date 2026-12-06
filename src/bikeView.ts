@@ -1,3 +1,4 @@
+import { undoLast } from "./undoNotice";
 import { ItemView, Menu, setIcon, TFile, WorkspaceLeaf } from "obsidian";
 import { allDue, buildFor } from "./garage";
 import { DiagramState, renderDiagram } from "./diagramTab";
@@ -71,6 +72,7 @@ export class BikesView extends ItemView {
         if (file instanceof TFile) void this.app.workspace.getLeaf(false).openFile(file);
       },
       refresh: () => this.render(),
+      saveSettings: () => this.plugin.saveSettings(),
       selectBike: (title: string) => {
         this.bike = title;
         this.render();
@@ -122,7 +124,8 @@ export class BikesView extends ItemView {
     const toolbar = root.createDiv({ cls: "brewin-bikes-toolbar" });
     const tabs = toolbar.createDiv({ cls: "brewin-bikes-tabs" });
     const dueCount = allDue(ctx.garage).length;
-    for (const tab of TABS) {
+    if (this.tab === "stock" && !ctx.settings.shelfOn) this.tab = "diagram";
+    for (const tab of TABS.filter((t) => t.id !== "stock" || ctx.settings.shelfOn)) {
       const button = tabs.createEl("button", { cls: "brewin-bikes-tab" + (this.tab === tab.id ? " is-on" : "") });
       const icon = button.createSpan({ cls: "brewin-bikes-tab-icon" });
       setIcon(icon, tab.icon);
@@ -134,6 +137,15 @@ export class BikesView extends ItemView {
       });
     }
 
+    // Undo, while there's something of this plugin's to undo.
+    const label = ctx.store.undoLabel();
+    if (label) {
+      const undo = toolbar.createEl("button", { cls: "brewin-bikes-icon-btn brewin-bikes-undo" });
+      setIcon(undo, "undo-2");
+      undo.setAttr("aria-label", `Undo ${label}`);
+      undo.addEventListener("click", () => void undoLast(ctx.store, () => this.render()));
+    }
+
     // One "add" button: the toolbar used to be a second row on a phone, and its refresh button did
     // nothing the view does not already do on every edit.
     const add = toolbar.createEl("button", { cls: "brewin-bikes-icon-btn brewin-bikes-add" });
@@ -143,20 +155,24 @@ export class BikesView extends ItemView {
       const menu = new Menu();
       menu.addItem((i) => i.setTitle("New part").setIcon("package-plus").onClick(() => new PartModal(ctx, [], null).open()));
       // Fits to the bike in view when there is one; otherwise the notes go on the shelf.
-      menu.addItem((i) =>
-        i
-          .setTitle("New wheelset")
-          .setIcon("circle-dashed")
-          .onClick(() => new WheelsetModal(ctx, buildFor(ctx.garage, ctx.bike)).open())
-      );
+      if (ctx.settings.wheelsetsOn) {
+        menu.addItem((i) =>
+          i
+            .setTitle("New wheelset")
+            .setIcon("circle-dashed")
+            .onClick(() => new WheelsetModal(ctx, buildFor(ctx.garage, ctx.bike)).open())
+        );
+      }
       menu.addItem((i) => i.setTitle("New bike").setIcon("bike").onClick(() => new BikeModal(ctx, null, () => this.render()).open()));
-      menu.addSeparator();
-      menu.addItem((i) =>
-        i
-          .setTitle(ctx.garage.unclaimedRides.length ? `Assign rides (${ctx.garage.unclaimedRides.length} waiting)` : "Assign rides")
-          .setIcon("mountain")
-          .onClick(() => new RidesModal(ctx).open())
-      );
+      if (ctx.settings.ridesOn) {
+        menu.addSeparator();
+        menu.addItem((i) =>
+          i
+            .setTitle(ctx.garage.unclaimedRides.length ? `Assign rides (${ctx.garage.unclaimedRides.length} waiting)` : "Assign rides")
+            .setIcon("mountain")
+            .onClick(() => new RidesModal(ctx).open())
+        );
+      }
       menu.showAtMouseEvent(ev);
     });
 

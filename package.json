@@ -1,6 +1,6 @@
 {
   "name": "brewin-bikes",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "First-party bicycle workshop for Obsidian: builds, parts, wear and service intervals from note frontmatter",
   "main": "main.js",
   "type": "module",

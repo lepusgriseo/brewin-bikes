@@ -1,5 +1,7 @@
-import { Modal, Notice, Setting } from "obsidian";
+import { doneNotice } from "./undoNotice";
+import { Modal, Setting } from "obsidian";
 import { Part } from "./types";
+import { money } from "./parse";
 import { ViewContext } from "./viewContext";
 
 /**
@@ -11,6 +13,7 @@ import { ViewContext } from "./viewContext";
  */
 export class ServiceModal extends Modal {
   private what = "";
+  private cost: number | null = null;
 
   constructor(private ctx: ViewContext, private part: Part) {
     super(ctx.app);
@@ -34,6 +37,16 @@ export class ServiceModal extends Modal {
         })
       );
 
+    if (this.ctx.settings.costsOn) new Setting(contentEl)
+      .setName("Cost")
+      .setDesc("Optional: parts, a shop's bill. Goes into the bike's costs.")
+      .addText((t) => {
+        t.inputEl.setAttr("inputmode", "decimal");
+        t.setPlaceholder("0.00").onChange((v) => {
+          this.cost = money(v);
+        });
+      });
+
     const quick = contentEl.createDiv({ cls: "brewin-bikes-quick" });
     for (const preset of ["bled", "greased and re-torqued", "trued", "adjusted indexing", "cleaned and lubed", "checked — no action"]) {
       quick.createEl("button", { cls: "brewin-bikes-chip", text: preset }).addEventListener("click", () => {
@@ -51,10 +64,10 @@ export class ServiceModal extends Modal {
   }
 
   private async save(): Promise<void> {
-    await this.ctx.store.logService(this.part.path, this.what);
-    new Notice(`Logged against ${this.part.title}.`);
+    await this.ctx.store.logService(this.part.path, this.what, this.cost, this.ctx.settings.currency);
     this.close();
     this.ctx.refresh();
+    doneNotice(this.ctx.store, `Logged against ${this.part.title}.`, () => this.ctx.refresh());
   }
 
   onClose(): void {

@@ -601,3 +601,78 @@ body.is-phone.is-floating-nav {
 }
 body.is-phone .workspace-leaf-content .view-content.brewin-bikes { padding-bottom: 0; }
 body.is-phone .brewin-bikes-body { padding-bottom: calc(var(--brewin-bikes-navbar-room) + 24px); }
+
+/* ── History & costs ────────────────────────────────────────────────────── */
+.brewin-bikes-history { margin: 18px 0 8px; }
+.brewin-bikes-history h3 { margin: 0 0 4px; font-size: 1.05em; }
+.brewin-bikes-history-summary { margin-bottom: 8px; }
+.brewin-bikes-history-total { color: var(--text-normal); font-weight: 700; font-variant-numeric: tabular-nums; }
+.brewin-bikes-history-list { display: flex; flex-direction: column; gap: 2px; }
+.brewin-bikes-history-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--background-modifier-border); }
+.brewin-bikes-history-icon { display: inline-flex; color: var(--text-muted); }
+.brewin-bikes-history-icon svg { width: 16px; height: 16px; }
+.brewin-bikes-history-row.is-service .brewin-bikes-history-icon { color: var(--text-accent); }
+.brewin-bikes-history-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.brewin-bikes-history-cost { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brewin-bikes-history-list > .brewin-bikes-chip { align-self: flex-start; margin-top: 6px; }
+
+/* ── Tyre pressure ──────────────────────────────────────────────────────── */
+.brewin-bikes-pressure { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-secondary); }
+.brewin-bikes-pressure-title { font-weight: 600; margin-bottom: 6px; }
+.brewin-bikes-pressure-inputs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.brewin-bikes-pressure-field { display: flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
+.brewin-bikes .brewin-bikes-pressure-field input[type="text"] { width: 70px; min-height: 36px; }
+.brewin-bikes-pressure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.brewin-bikes-pressure-psi { font-size: 1.4em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.brewin-bikes-pressure-psi.is-missing { color: var(--text-faint); }
+.brewin-bikes-pressure-notes { margin: 8px 0 0; padding-left: 1.2em; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+body.is-phone .brewin-bikes .brewin-bikes-pressure-field input[type="text"] { min-height: 44px; font-size: 16px; }
+
+/* ── Pre-ride check ─────────────────────────────────────────────────────── */
+.brewin-bikes-preride-progress { margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.brewin-bikes-preride-list { display: flex; flex-direction: column; margin-bottom: 8px; }
+.brewin-bikes-preride-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 4px; min-height: 44px; border-bottom: 1px solid var(--background-modifier-border); cursor: pointer; }
+.brewin-bikes-preride-row input { margin-top: 3px; flex: 0 0 auto; }
+.brewin-bikes-preride-row.is-urgent .brewin-bikes-preride-text > div:first-child { color: var(--text-error); font-weight: 600; }
+.brewin-bikes-preride-row.is-done .brewin-bikes-preride-text > div:first-child { color: var(--text-muted); text-decoration: line-through; }
+.brewin-bikes-modal-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.brewin-bikes .brewin-bikes-checkbtn.is-done { color: var(--text-success); }
+
+/* ── Compatibility hints ────────────────────────────────────────────────── */
+.brewin-bikes-compat { margin: 10px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--background-modifier-border); display: flex; flex-direction: column; gap: 6px; }
+.brewin-bikes-compat-row { display: flex; gap: 8px; align-items: flex-start; overflow-wrap: anywhere; }
+.brewin-bikes-compat-icon { display: inline-flex; flex: 0 0 auto; margin-top: 2px; color: var(--text-muted); }
+.brewin-bikes-compat-icon svg { width: 16px; height: 16px; }
+.brewin-bikes-compat-row.is-clash .brewin-bikes-compat-icon { color: var(--text-warning); }
+
+/* ── Wear explainer ─────────────────────────────────────────────────────── */
+.brewin-bikes .brewin-bikes-why { background: none; box-shadow: none; border: none; padding: 0 6px; height: auto; min-height: 28px; color: var(--text-accent); font-size: var(--font-ui-smaller); cursor: pointer; }
+.brewin-bikes-explain { margin: 4px 0 6px; padding: 6px 10px; border-left: 3px solid var(--background-modifier-border); color: var(--text-muted); font-size: var(--font-ui-small); }
+.brewin-bikes-explain p { margin: 2px 0; }
+body.is-phone .brewin-bikes .brewin-bikes-why { min-height: 44px; padding: 0 10px; }
+.brewin-bikes-pin-count.is-add { font-size: 17px; font-weight: 600; fill: var(--text-muted); }
+.brewin-bikes-addrow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+
+/* ── Where the kilometres come from ─────────────────────────────────────── */
+.brewin-bikes-source { margin: 4px 0 8px; font-size: var(--font-ui-small); color: var(--text-muted); }
+.brewin-bikes-source-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.brewin-bikes-source-icon { display: inline-flex; }
+.brewin-bikes-source-icon svg { width: 14px; height: 14px; }
+.brewin-bikes-source-line.is-stale .brewin-bikes-source-icon { color: var(--text-warning); }
+
+/* ── Zoom ───────────────────────────────────────────────────────────────── */
+.brewin-bikes-canvas { position: relative; }
+.brewin-bikes-svg { touch-action: pan-y; }
+.brewin-bikes-svg.is-zoomed { touch-action: none; }
+.brewin-bikes .brewin-bikes-zoomreset { position: absolute; top: 6px; right: 6px; min-height: 36px; font-size: var(--font-ui-smaller); }
+.brewin-bikes .brewin-bikes-zoomreset.is-hidden { display: none; }
+.brewin-bikes-zoomhint { text-align: center; font-size: var(--font-ui-smaller); color: var(--text-faint); margin-top: -2px; }
+body.is-phone .brewin-bikes .brewin-bikes-zoomreset { min-height: 44px; }
+body.is-phone .brewin-bikes-svg { max-height: none; }
+.brewin-bikes-source-line { flex-wrap: nowrap; align-items: flex-start; }
+.brewin-bikes-source-icon { margin-top: 3px; flex: 0 0 auto; }
+.brewin-bikes-source-text { min-width: 0; }
+.brewin-bikes-due-actions { flex-wrap: wrap; }
+body.is-phone .brewin-bikes .brewin-bikes-nag { min-height: 44px; }
+body.is-phone .brewin-bikes .brewin-bikes-add, body.is-phone .brewin-bikes .brewin-bikes-undo, body.is-phone .brewin-bikes .brewin-bikes-more { min-width: 44px; min-height: 44px; }
+body.is-phone .brewin-bikes .brewin-bikes-icon-btn, body.is-phone .brewin-bikes .brewin-bikes-chip { min-width: 44px; }

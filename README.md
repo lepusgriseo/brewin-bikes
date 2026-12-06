@@ -80,8 +80,17 @@ service_interval_km: 3000
 service_interval_months: 12
 last_service: 2026-06-01
 quantity: 1               # shelf stock only
+price: 24.99              # optional; goes into the bike's costs
 ---
+
+## Service log
+
+- 2026-06-01 — cleaned and lubed · £4.50
 ```
+
+The plugin writes these too: `removed_from:` when a part comes off (so the bike's history keeps it)
+and `planner_task:` while a Brewin Planner task for it is open. A service log line is a date, what
+was done and, optionally, a cost at the end.
 
 Field names are matched loosely: `interval_km`, `intervalKm` and `service_interval_km` all work,
 as do `bike:` and `fitted_to:`. A part with a `fitted_to:` and no `status:` is taken as fitted.
@@ -174,6 +183,45 @@ Levels: `fresh` → `worn` (70%) → `due` (90%) → `overdue` (100%).
 - **Shelf** — consumables, how many spares there are, and which bikes are waiting on each. A kind
   with zero spares and a bike that needs one sorts to the top: that's the shopping list.
 
+- The Bike tab also has, all switchable in the settings:
+  - **History & costs** under the drawing: every part fitted or taken off and every service, newest
+    first, with the total spent on parts and service and the cost per km over the odometer.
+  - **Pre-ride check** by the odometer: tyres (with the pressures, when known), sealant for tubeless,
+    wheels, brakes, chain (tension on a fixed wheel or single-speed), cockpit, headset, kit, any part
+    that's due, and your own checks (`checks:` on the bike note, a list). **Ready to ride** dates it
+    in `last_check:`.
+  - **Compatibility hints**: speeds that don't agree across chain, cassette, derailleur and shifters;
+    a tyre and wheel for different rim sizes; disc and rim brake parts mixed; a rotor over the
+    frame's or fork's stated maximum; rear axle spacing; bottom-bracket standard. Only what the
+    parts' titles and specs say is compared: a spec that doesn't mention speeds is unknown, not a clash.
+  - **Where the kilometres come from**: when garmin-sync last ran (amber after two weeks), how many
+    rides count toward this bike, and what makes a ride count.
+  - **How?** on each part's card explains its wear meter: which clock it runs on, how far along, and
+    what starts it again (the distance clock only a new part; the month clock a logged service).
+- **Tyre pressure**, on the wheels page: a starting pressure per wheel from Frank Berto's 15% tyre
+  drop (the fit `P = 600·L/W² + 0.75·W − 25`, psi, pounds on the wheel, mm), 40% of the weight on
+  the front. Your weight is kept in the plugin's settings on this device; the bike's is `weight_kg:`
+  on its note (10 kg assumed until then). Tyres wider than his chart (about 37 mm) are marked rough;
+  tubeless gets "a ceiling to work down from" and the hookless 5 bar limit.
+- **Brewin Planner tasks**: a due part's card on the Service tab has **→ Planner task** (or, with
+  "Make them by themselves" on, the task appears when the part falls due). Logging a service or
+  taking the part off ticks the task done.
+- **Tap an empty pin** (they show a +) and **＋ New pedals** (or whatever the slot is) opens with the
+  slot and the bike filled in.
+- **On a phone** the pins are bigger and a tap goes to the nearest one; pinch, or double-tap empty
+  space, to zoom (one finger pans once zoomed; **Fit drawing** zooms out). Ctrl/⌘ + scroll zooms on
+  a computer.
+- **Undo** (the toolbar's ↶, the notice after a service or a part coming off, or the command) puts
+  back the last change: a swap, a service, a price, rides assigned. A note edited by hand since is
+  left alone.
+
+## Settings
+
+General: **Notes** (tags, folders, hub note, retired) and **Money** (currency). Features, each a page
+with its switch on top: **Rides**, **Shelf**, **Wheelsets** (off: each wheel, hub and tyre is its own
+slot), **History and costs**, **Tyre pressure**, **Pre-ride check**, **Compatibility hints** and
+**Planner tasks**. Switching a feature off hides it; nothing in the notes changes.
+
 ## Commands
 
 | Command | |
@@ -183,6 +231,7 @@ Levels: `fresh` → `worn` (70%) → `due` (90%) → `overdue` (100%).
 | Assign rides to a bike | The claim dialog, with bulk select. Each ride shows its Garmin title, start time, distance, duration, speed and climb — what tells a track session from a commute |
 | Mark this note as a part | Adds the part tag to the note you're looking at |
 | Mark this note as a bike | Same, for bikes |
+| Undo the last change | Puts back the plugin's last change |
 
 ## Why pins rather than clickable tubes
 
@@ -194,7 +243,9 @@ display.
 
 A bike or a part can live anywhere, found by its tag as well as by its folder, so Brewin Bikes reads
 the frontmatter of every note (from Obsidian's metadata cache) to find them, plus the ride notes in
-the activities folder. It writes only to bike and part notes. Nothing leaves your device.
+the activities folder, and reads a bike's part notes for their service logs. It writes to bike and
+part notes; to a ride note only the `bike:` you assign; and, with Brewin Planner, makes a task note
+through the Planner and marks it done when the part is serviced. Nothing leaves your device.
 
 ## Installing
 

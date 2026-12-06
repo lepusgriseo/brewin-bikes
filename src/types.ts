@@ -42,6 +42,10 @@ export interface Bike {
    * plus every claimed ride, so starting to track mid-life doesn't lose the history.
    */
   baseKm: number;
+  /** From `weight_kg:`, for the tyre-pressure helper. */
+  weightKg: number | null;
+  /** The last pre-ride check, from `last_check:`. */
+  lastCheck: string | null;
   notes: string | null;
 }
 
@@ -78,6 +82,12 @@ export interface Part {
   /** Last time this specific part was serviced (bled, greased, trued), not replaced. */
   lastService: string | null;
   purchased: string | null;
+  /** What it cost, from `price:`. Null when not recorded. */
+  price: number | null;
+  /** The bike it last came off, from `removed_from:`, so a bike's history keeps it. */
+  removedFrom: string | null;
+  /** The Brewin Planner task made when it fell due, from `planner_task:`. */
+  plannerTask: string | null;
   /** Shelf stock only: how many of this identical thing are in the box. */
   quantity: number;
   notes: string | null;
@@ -154,4 +164,6 @@ export interface Garage {
   stock: Part[];
   /** Rides with no `bike:` — the nag that keeps the odometers honest. */
   unclaimedRides: Ride[];
+  /** The newest `garmin_synced:` stamp in the activities folder, any activity: when Garmin last synced. */
+  lastSync: string | null;
 }
