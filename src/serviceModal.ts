@@ -1,3 +1,4 @@
+import { dressWindow, windowFoot } from "./ui";
 import { doneNotice } from "./undoNotice";
 import { Modal, Setting } from "obsidian";
 import { Part } from "./types";
@@ -20,13 +21,13 @@ export class ServiceModal extends Modal {
   }
 
   onOpen(): void {
-    this.titleEl.setText(`Service — ${this.part.title}`);
+    this.titleEl.setText(`Service: ${this.part.title}`);
     const { contentEl } = this;
-    contentEl.addClass("brewin-bikes-modal");
+    dressWindow(this);
 
     contentEl.createEl("p", {
       cls: "brewin-bikes-muted",
-      text: "Dated in the note's Service log and restarts the months clock. The kilometres clock keeps running — only fitting a new part resets that.",
+      text: "Dated in the note's Service log and restarts the months clock. The kilometres clock keeps running: only fitting a new part resets that.",
     });
 
     new Setting(contentEl)
@@ -48,19 +49,14 @@ export class ServiceModal extends Modal {
       });
 
     const quick = contentEl.createDiv({ cls: "brewin-bikes-quick" });
-    for (const preset of ["bled", "greased and re-torqued", "trued", "adjusted indexing", "cleaned and lubed", "checked — no action"]) {
+    for (const preset of ["bled", "greased and re-torqued", "trued", "adjusted indexing", "cleaned and lubed", "checked, no action"]) {
       quick.createEl("button", { cls: "brewin-bikes-chip", text: preset }).addEventListener("click", () => {
         this.what = preset;
         void this.save();
       });
     }
 
-    new Setting(contentEl).addButton((b) =>
-      b
-        .setButtonText("Log it")
-        .setCta()
-        .onClick(() => void this.save())
-    );
+    windowFoot(this, "Log it", () => void this.save());
   }
 
   private async save(): Promise<void> {

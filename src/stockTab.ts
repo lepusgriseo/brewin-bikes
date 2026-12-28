@@ -9,6 +9,7 @@ import { hasSlot, SLOTS, SLOT_BY_ID, SlotId } from "./slots";
 import { Part } from "./types";
 import { ViewContext } from "./viewContext";
 import { PartModal } from "./partModal";
+import { chip } from "./ui";
 import { wearOf } from "./wear";
 
 interface StockRow {
@@ -56,48 +57,32 @@ function rowsFor(ctx: ViewContext): StockRow[] {
 export function renderStock(root: HTMLElement, ctx: ViewContext): void {
   const rows = rowsFor(ctx);
 
-  const head = root.createDiv({ cls: "brewin-bikes-stock-head" });
   const shortlist = rows.filter((r) => r.wanting.length && r.count === 0);
-  head.createSpan({
-    cls: shortlist.length ? "brewin-bikes-badge is-overdue" : "brewin-bikes-badge is-fresh",
-    text: shortlist.length ? `${shortlist.length} to buy` : "Nothing needed",
-  });
-  head.createEl("button", { cls: "brewin-bikes-chip", text: "＋ Add a spare" }).addEventListener("click", () => new PartModal(ctx, [], null).open());
+  root.createDiv({ cls: "brewin-bikes-stock-head" + (shortlist.length ? " is-short" : ""), text: shortlist.length ? `${shortlist.length} to buy` : "Nothing to buy" });
 
-  const table = root.createEl("table", { cls: "brewin-bikes-table" });
-  const hrow = table.createEl("thead").createEl("tr");
-  for (const label of ["Consumable", "On the shelf", "What's waiting on it", "Spares"]) hrow.createEl("th", { text: label });
-
-  const body = table.createEl("tbody");
+  // A row only for what's on the shelf or wanted; the rest is one line at the end.
+  const idle = rows.filter((r) => !r.count && !r.wanting.length);
   for (const row of rows) {
-    const low = row.count <= ctx.settings.lowStock;
+    if (idle.includes(row)) continue;
     const urgent = row.wanting.length > 0 && row.count === 0;
-    const tr = body.createEl("tr", { cls: urgent ? "brewin-bikes-row-urgent" : "" });
-
-    tr.createEl("td", { text: row.label });
-
-    const countCell = tr.createEl("td");
-    // Amber only when a bike is about to want one: an empty box nothing is waiting on is not news,
-    // and eight orange zeros under "Nothing needed" read as eight problems.
-    const level = urgent ? "overdue" : low && row.wanting.length ? "due" : row.count ? "fresh" : "none";
-    countCell.createSpan({ cls: `brewin-bikes-badge is-${level}`, text: String(row.count) });
-
-    const wantCell = tr.createEl("td", { cls: "brewin-bikes-muted" });
-    wantCell.setText(row.wanting.length ? row.wanting.join(", ") : "—");
-
-    const sparesCell = tr.createEl("td");
-    if (!row.spares.length) {
-      sparesCell.createSpan({ cls: "brewin-bikes-muted", text: "—" });
-    } else {
-      for (const spare of row.spares) {
-        const chip = sparesCell.createDiv({ cls: "brewin-bikes-spare" });
-        const link = chip.createSpan({ cls: "brewin-bikes-link", text: spare.title });
-        link.addEventListener("click", () => ctx.open(spare.path));
-        if (spare.quantity > 1) chip.createSpan({ cls: "brewin-bikes-qty", text: `×${spare.quantity}` });
-        if (spare.status === "worn") chip.createSpan({ cls: "brewin-bikes-muted", text: "worn" });
-      }
+    const low = row.count <= ctx.settings.lowStock && row.wanting.length > 0;
+    const line = root.createDiv({ cls: "brewin-bikes-stock-row" });
+    const text = line.createDiv({ cls: "brewin-bikes-stock-text" });
+    text.createDiv({ cls: "brewin-bikes-stock-name", text: row.label });
+    if (row.wanting.length) text.createDiv({ cls: "brewin-bikes-muted", text: `${row.wanting.join(", ")} ${row.wanting.length === 1 ? "needs" : "need"} one` });
+    for (const spare of row.spares) {
+      const one = text.createDiv({ cls: "brewin-bikes-spare" });
+      const link = one.createSpan({ cls: "brewin-bikes-link", text: spare.title });
+      link.addEventListener("click", () => ctx.open(spare.path));
+      if (spare.quantity > 1) one.createSpan({ cls: "brewin-bikes-qty", text: `×${spare.quantity}` });
+      if (spare.status === "worn") one.createSpan({ cls: "brewin-bikes-muted", text: "worn" });
     }
+    line.createSpan({ cls: `brewin-bikes-badge is-${urgent ? "overdue" : low ? "due" : "fresh"}`, text: row.count ? `${row.count} on the shelf` : "none left" });
   }
+  if (idle.length) root.createDiv({ cls: "brewin-bikes-hint", text: `None on the shelf, and nothing waiting for one: ${idle.map((r) => r.label.toLowerCase()).join(", ")}.` });
+
+  const add = root.createDiv({ cls: "brewin-bikes-addrow" });
+  chip(add, "plus", "Add a spare", () => new PartModal(ctx, [], null).open());
 
   // Non-consumable spares still deserve somewhere to live, or they vanish from the vault's view.
   const other = ctx.garage.stock.filter((p) => !p.slots.length || !p.slots.some((s) => SLOT_BY_ID.get(s)?.consumable));

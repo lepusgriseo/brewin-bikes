@@ -15,7 +15,7 @@ export function renderRideSource(parent: HTMLElement, ctx: ViewContext, build: B
   const last = build.rides[0];
   const words = line.createDiv({ cls: "brewin-bikes-source-text" });
   words.createSpan({
-    text: `${sync.text} ${build.rides.length} ride${build.rides.length === 1 ? "" : "s"} on ${build.bike.title}${last ? `, the latest ${day(last.date)}` : ""}.`,
+    text: last ? `${sync.text} Last ride on ${build.bike.title}: ${day(last.date)}.` : sync.text,
   });
   const why = words.createEl("button", { cls: "brewin-bikes-why", text: "What counts?" });
   why.setAttr("aria-expanded", "false");

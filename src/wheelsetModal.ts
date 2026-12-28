@@ -2,6 +2,7 @@
 // note per side, any of them left out — plus how the wheels are set up, tubeless or inner tubes.
 // The decisions live in wheelset.ts; this is only the form around them.
 
+import { dressWindow, windowFoot } from "./ui";
 import { Modal, Notice, Setting } from "obsidian";
 import { COMPONENTS, ComponentInput, displacedBy, emptyComponent, planWheelset, WheelComponent, WheelsetInput } from "./wheelset";
 import { Build, TyreSetup } from "./types";
@@ -40,7 +41,7 @@ export class WheelsetModal extends Modal {
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.addClass("brewin-bikes-modal", "brewin-bikes-wheelset-modal");
+    dressWindow(this);
     this.titleEl.setText(this.build && this.fitNow ? `New wheelset for ${this.build.bike.title}` : "New wheelset");
 
     contentEl.createEl("p", {
@@ -52,14 +53,14 @@ export class WheelsetModal extends Modal {
       .setName("Setup")
       .setDesc(
         this.input.tyre.include
-          ? "Tubeless or inner tubes — saved on the tyres and shown on the wheels page."
+          ? "Tubeless or inner tubes: saved on the tyres and shown on the wheels page."
           : this.input.wheel.include
-          ? "Tubeless or inner tubes — saved on the wheels (no tyres being added) and shown on the wheels page."
-          : "Saved on tyres or wheels — add one of them to record it."
+          ? "Tubeless or inner tubes: saved on the wheels (no tyres being added) and shown on the wheels page."
+          : "Saved on tyres or wheels: add one of them to record it."
       )
       .addDropdown((d) =>
         d
-          .addOption("", "— not recorded —")
+          .addOption("", "Not recorded")
           .addOption("tubeless", "Tubeless")
           .addOption("tubes", "Inner tubes")
           .setValue(this.input.setup ?? "")
@@ -78,11 +79,7 @@ export class WheelsetModal extends Modal {
       for (const p of this.problems) box.createDiv({ text: p });
     }
 
-    const footer = contentEl.createDiv({ cls: "brewin-bikes-modal-footer" });
-    footer.createEl("button", { cls: "brewin-bikes-chip", text: "Cancel" }).addEventListener("click", () => this.close());
-    footer
-      .createEl("button", { cls: "brewin-bikes-chip is-cta", text: this.build && this.fitNow ? "Create and fit" : "Create" })
-      .addEventListener("click", () => void this.create());
+    windowFoot(this, this.build && this.fitNow ? "Create and fit" : "Create", () => void this.create());
   }
 
   private renderComponent(id: WheelComponent, label: string): void {
@@ -136,7 +133,7 @@ export class WheelsetModal extends Modal {
     new Setting(this.contentEl).setName("Fitting").setHeading();
     new Setting(this.contentEl)
       .setName(`Fit to ${build.bike.title} now`)
-      .setDesc(`Wear is counted from the odometer now — ${km(build.km)}. Off: the notes go on the shelf.`)
+      .setDesc(`Wear is counted from the odometer now, ${km(build.km)}. Off: the notes go on the shelf.`)
       .addToggle((t) =>
         t.setValue(this.fitNow).onChange((v) => {
           this.fitNow = v;
@@ -159,8 +156,8 @@ export class WheelsetModal extends Modal {
     if (!this.takeOff) return;
     new Setting(this.contentEl).setName("And send it to").addDropdown((d) =>
       d
-        .addOption("spare", "Still good — back on the shelf")
-        .addOption("retired", "Worn out — retire it")
+        .addOption("spare", "Still good: back on the shelf")
+        .addOption("retired", "Worn out: retire it")
         .setValue(this.oldGoesTo)
         .onChange((v) => {
           this.oldGoesTo = v as "spare" | "retired";

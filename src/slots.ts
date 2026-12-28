@@ -55,19 +55,19 @@ export const BIKE_TYPES: BikeTypeDef[] = [
   {
     id: "geared",
     label: "Geared",
-    description: "Derailleur gears — cassette, mechs and shifters.",
+    description: "Derailleur gears: cassette, mechs and shifters.",
     excludes: ["cog"],
   },
   {
     id: "fixed",
     label: "Fixed wheel",
-    description: "Fixed sprocket, no freewheel. No gears, no mechs, no shifters — and the drivetrain is itself a brake.",
+    description: "Fixed sprocket, no freewheel. No gears, no mechs, no shifters, and the drivetrain is itself a brake.",
     excludes: ["cassette", "front-derailleur", "rear-derailleur", "shifters"],
   },
   {
     id: "singlespeed",
     label: "Singlespeed",
-    description: "One gear with a freewheel — coasts, so it needs both brakes.",
+    description: "One gear with a freewheel: it coasts, so it needs both brakes.",
     excludes: ["cassette", "front-derailleur", "rear-derailleur", "shifters"],
   },
 ];

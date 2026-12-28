@@ -1,3 +1,4 @@
+import { dressWindow, windowFoot } from "./ui";
 import { Modal, Notice, Setting } from "obsidian";
 import { odometerOn } from "./garage";
 import { Build, Part } from "./types";
@@ -47,7 +48,7 @@ export class StartClockModal extends Modal {
     return [...byDate]
       .sort((a, b) => b[0].localeCompare(a[0]))
       .slice(0, 3)
-      .map(([date, titles]) => ({ date, label: `${day(date)} — with ${titles[0]}${titles.length > 1 ? ` +${titles.length - 1}` : ""}` }));
+      .map(([date, titles]) => ({ date, label: `${day(date)}, with ${titles[0]}${titles.length > 1 ? ` +${titles.length - 1}` : ""}` }));
   }
 
   onOpen(): void {
@@ -55,7 +56,8 @@ export class StartClockModal extends Modal {
     this.titleEl.setText(n === 1 ? `When did ${this.parts[0].title} go on?` : `When did these ${n} parts go on?`);
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.addClass("brewin-bikes-modal", "brewin-bikes-startclock");
+    dressWindow(this);
+    contentEl.addClass("brewin-bikes-startclock");
 
     if (n > 1) {
       const list = contentEl.createDiv({ cls: "brewin-bikes-startclock-parts" });
@@ -100,9 +102,7 @@ export class StartClockModal extends Modal {
       });
     });
 
-    const footer = contentEl.createDiv({ cls: "brewin-bikes-modal-footer" });
-    footer.createEl("button", { cls: "mod-cta", text: n === 1 ? "Start its clock" : `Start ${n} clocks` }).addEventListener("click", () => void this.save());
-    footer.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
+    windowFoot(this, n === 1 ? "Start its clock" : `Start ${n} clocks`, () => void this.save());
   }
 
   private setDate(date: string): void {

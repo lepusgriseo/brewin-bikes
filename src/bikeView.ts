@@ -1,4 +1,5 @@
 import { undoLast } from "./undoNotice";
+import { MoreItem, addBtn, moreBtn, showMenuAt, viewBar } from "./bar";
 import { ItemView, Menu, setIcon, TFile, WorkspaceLeaf } from "obsidian";
 import { allDue, buildFor } from "./garage";
 import { DiagramState, renderDiagram } from "./diagramTab";
@@ -17,11 +18,11 @@ export const BIKES_VIEW_TYPE = "brewin-bikes";
 
 type Tab = "diagram" | "parts" | "service" | "stock";
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: "diagram", label: "Bike", icon: "bike" },
-  { id: "parts", label: "Parts", icon: "list" },
-  { id: "service", label: "Service", icon: "wrench" },
-  { id: "stock", label: "Shelf", icon: "package" },
+const TABS: { id: Tab; label: string }[] = [
+  { id: "diagram", label: "Bike" },
+  { id: "parts", label: "Parts" },
+  { id: "service", label: "Service" },
+  { id: "stock", label: "Shelf" },
 ];
 
 export class BikesView extends ItemView {
@@ -84,6 +85,10 @@ export class BikesView extends ItemView {
         this.revealSlot = true;
         this.render();
       },
+      showService: () => {
+        this.tab = "service";
+        this.render();
+      },
       revealSlot: () => {
         this.revealSlot = true;
       },
@@ -120,78 +125,64 @@ export class BikesView extends ItemView {
 
   private draw(root: HTMLElement, ctx: ViewContext): void {
 
-    // ── Toolbar ────────────────────────────────────────────────────────────────
-    const toolbar = root.createDiv({ cls: "brewin-bikes-toolbar" });
-    const tabs = toolbar.createDiv({ cls: "brewin-bikes-tabs" });
     const dueCount = allDue(ctx.garage).length;
     if (this.tab === "stock" && !ctx.settings.shelfOn) this.tab = "diagram";
-    for (const tab of TABS.filter((t) => t.id !== "stock" || ctx.settings.shelfOn)) {
-      const button = tabs.createEl("button", { cls: "brewin-bikes-tab" + (this.tab === tab.id ? " is-on" : "") });
-      const icon = button.createSpan({ cls: "brewin-bikes-tab-icon" });
-      setIcon(icon, tab.icon);
-      button.createSpan({ text: tab.label });
-      if (tab.id === "service" && dueCount) button.createSpan({ cls: "brewin-bikes-tab-badge is-due", text: String(dueCount) });
-      button.addEventListener("click", () => {
-        this.tab = tab.id;
-        this.render();
+    // Service and Shelf are about every bike; Bike and Parts are about one, whose name is the title.
+    const one = this.tab === "diagram" || this.tab === "parts";
+    const bike = ctx.garage.bikes.find((b) => b.title === this.bike) ?? null;
+
+    // ── The bar ────────────────────────────────────────────────────────────────
+    const bar = viewBar(root, one && bike ? bike.title : "Bikes");
+    if (one && bike && ctx.garage.bikes.length > 1) {
+      const title = bar.firstElementChild as HTMLElement;
+      title.empty();
+      const pick = title.createEl("button", { cls: "clickable-icon brewin-bikes-pick", attr: { "aria-label": `${bike.title}. Choose another bike`, "aria-haspopup": "menu" } });
+      pick.createSpan({ cls: "brewin-bikes-pick-name", text: bike.title });
+      setIcon(pick.createSpan({ cls: "brewin-bikes-pick-icon" }), "chevron-down");
+      pick.addEventListener("click", (e) => {
+        const menu = new Menu();
+        for (const b of ctx.garage.bikes) {
+          menu.addItem((i) =>
+            i
+              .setTitle(b.title)
+              .setIcon("bike")
+              .setChecked(b.title === this.bike)
+              .onClick(() => {
+                this.bike = b.title;
+                this.diagram.slot = null;
+                this.diagram.zoom = null;
+                this.render();
+              })
+          );
+        }
+        showMenuAt(menu, e);
       });
     }
-
-    // Undo, while there's something of this plugin's to undo.
-    const label = ctx.store.undoLabel();
-    if (label) {
-      const undo = toolbar.createEl("button", { cls: "brewin-bikes-icon-btn brewin-bikes-undo" });
-      setIcon(undo, "undo-2");
-      undo.setAttr("aria-label", `Undo ${label}`);
-      undo.addEventListener("click", () => void undoLast(ctx.store, () => this.render()));
-    }
-
-    // One "add" button: the toolbar used to be a second row on a phone, and its refresh button did
-    // nothing the view does not already do on every edit.
-    const add = toolbar.createEl("button", { cls: "brewin-bikes-icon-btn brewin-bikes-add" });
-    setIcon(add, "plus");
-    add.setAttr("aria-label", "Add or assign");
-    add.addEventListener("click", (ev) => {
+    const undo = ctx.store.undoLabel();
+    const waiting = ctx.garage.unclaimedRides.length;
+    const more: MoreItem[] = [
+      ...(undo ? [{ title: `Undo ${undo}`, icon: "undo-2", run: () => void undoLast(ctx.store, () => this.render()) }] : []),
+      ...(one && bike ? [{ title: `Edit ${bike.title}`, icon: "pencil", run: () => new BikeModal(ctx, bike, () => this.render()).open() }] : []),
+      ...(ctx.settings.ridesOn ? [{ title: waiting ? `Assign rides (${waiting} waiting)` : "Assign rides", icon: "mountain", run: () => new RidesModal(ctx).open() }] : []),
+    ];
+    if (more.length) moreBtn(bar, "More for Bikes", () => more);
+    addBtn(bar, "Add a part, wheelset or bike", (ev) => {
       const menu = new Menu();
       menu.addItem((i) => i.setTitle("New part").setIcon("package-plus").onClick(() => new PartModal(ctx, [], null).open()));
       // Fits to the bike in view when there is one; otherwise the notes go on the shelf.
-      if (ctx.settings.wheelsetsOn) {
-        menu.addItem((i) =>
-          i
-            .setTitle("New wheelset")
-            .setIcon("circle-dashed")
-            .onClick(() => new WheelsetModal(ctx, buildFor(ctx.garage, ctx.bike)).open())
-        );
-      }
+      if (ctx.settings.wheelsetsOn) menu.addItem((i) => i.setTitle("New wheelset").setIcon("circle-dashed").onClick(() => new WheelsetModal(ctx, buildFor(ctx.garage, ctx.bike)).open()));
       menu.addItem((i) => i.setTitle("New bike").setIcon("bike").onClick(() => new BikeModal(ctx, null, () => this.render()).open()));
-      if (ctx.settings.ridesOn) {
-        menu.addSeparator();
-        menu.addItem((i) =>
-          i
-            .setTitle(ctx.garage.unclaimedRides.length ? `Assign rides (${ctx.garage.unclaimedRides.length} waiting)` : "Assign rides")
-            .setIcon("mountain")
-            .onClick(() => new RidesModal(ctx).open())
-        );
-      }
-      menu.showAtMouseEvent(ev);
+      showMenuAt(menu, ev);
     });
 
-    // ── Bike switcher ──────────────────────────────────────────────────────────
-    if (ctx.garage.bikes.length > 1 && this.tab !== "service" && this.tab !== "stock") {
-      const picker = root.createDiv({ cls: "brewin-bikes-switch" });
-      for (const bike of ctx.garage.bikes) {
-        const chip = picker.createEl("button", { cls: "brewin-bikes-bike" + (bike.title === this.bike ? " is-on" : ""), text: bike.title });
-        chip.addEventListener("click", () => {
-          this.bike = bike.title;
-          this.diagram.slot = null;
-          this.render();
-        });
-      }
-      const edit = picker.createEl("button", { cls: "brewin-bikes-icon-btn", text: "✎" });
-      edit.setAttr("aria-label", "Edit this bike");
-      edit.addEventListener("click", () => {
-        const bike = ctx.garage.bikes.find((b) => b.title === this.bike);
-        if (bike) new BikeModal(ctx, bike, () => this.render()).open();
+    const tabs = root.createDiv({ cls: "brewin-bikes-tabs", attr: { role: "tablist" } });
+    for (const tab of TABS.filter((t) => t.id !== "stock" || ctx.settings.shelfOn)) {
+      const button = tabs.createEl("button", { cls: "brewin-bikes-tab" + (this.tab === tab.id ? " is-on" : ""), attr: { role: "tab", "aria-selected": String(this.tab === tab.id) } });
+      button.createSpan({ text: tab.label });
+      if (tab.id === "service" && dueCount) button.createSpan({ cls: "brewin-bikes-tab-badge", text: String(dueCount) });
+      button.addEventListener("click", () => {
+        this.tab = tab.id;
+        this.render();
       });
     }
 

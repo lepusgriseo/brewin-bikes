@@ -1,3 +1,4 @@
+import { dressWindow, windowFoot } from "./ui";
 import { Modal, Notice, Setting } from "obsidian";
 import { money } from "./parse";
 import { Part } from "./types";
@@ -11,7 +12,7 @@ export class PriceModal extends Modal {
 
   onOpen(): void {
     this.titleEl.setText(`Price of ${this.part.title}`);
-    this.contentEl.addClass("brewin-bikes-modal");
+    dressWindow(this);
     let value = this.part.price === null ? "" : String(this.part.price);
     const save = async () => {
       const n = value.trim() ? money(value) : null;
@@ -28,7 +29,7 @@ export class PriceModal extends Modal {
       });
       window.setTimeout(() => t.inputEl.focus(), 0);
     });
-    new Setting(this.contentEl).addButton((b) => b.setButtonText("Save").setCta().onClick(() => void save()));
+    windowFoot(this, "Save", () => void save());
   }
 
   onClose(): void {

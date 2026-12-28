@@ -12,6 +12,8 @@ import { Build, Part, TyreSetup } from "./types";
 import { ViewContext } from "./viewContext";
 import { wearOf } from "./wear";
 import { renderPartCard } from "./partCard";
+import { iconBtn, moreBtn } from "./bar";
+import { chip } from "./ui";
 import { PartPickerModal } from "./partPickerModal";
 import { WheelsetModal } from "./wheelsetModal";
 import { bikeSetup, setupLabel } from "./wheelset";
@@ -58,15 +60,11 @@ export function renderWheelset(panel: HTMLElement, ctx: ViewContext, build: Buil
   }
 
   const actions = head.createDiv({ cls: "brewin-bikes-panel-actions" });
-  actions.createEl("button", { cls: "brewin-bikes-chip is-cta", text: "＋ New wheelset" }).addEventListener("click", () => {
-    new WheelsetModal(ctx, build).open();
-  });
-  actions.createEl("button", { cls: "brewin-bikes-chip", text: "⇄ Fit tyres (pair)" }).addEventListener("click", () => {
-    new PartPickerModal(ctx, build, "front-tyre", null, { pair: true }).open();
-  });
-  actions.createEl("button", { cls: "brewin-bikes-chip", text: "⇄ Fit a wheelset" }).addEventListener("click", () => {
-    new PartPickerModal(ctx, build, "front-wheel", null, { pair: true }).open();
-  });
+  chip(actions, "plus", "New wheelset", () => new WheelsetModal(ctx, build).open());
+  moreBtn(actions, "Fit a pair", () => [
+    { title: "Fit a pair of tyres", icon: "circle-dot", run: () => new PartPickerModal(ctx, build, "front-tyre", null, { pair: true }).open() },
+    { title: "Fit a wheelset", icon: "circle-dashed", run: () => new PartPickerModal(ctx, build, "front-wheel", null, { pair: true }).open() },
+  ], "brewin-bikes-more");
 
   // ── Anything fitted as a pair, spanning both columns ──────────────────────────
   const pairs = spanningPairs(build);
@@ -97,9 +95,8 @@ export function renderWheelset(panel: HTMLElement, ctx: ViewContext, build: Buil
       const box = col.createDiv({ cls: "brewin-bikes-wheelslot" });
       const label = box.createDiv({ cls: "brewin-bikes-wheelslot-head" });
       label.createSpan({ cls: "brewin-bikes-wheelslot-name", text: def?.label ?? slot });
-      const fit = label.createEl("button", { cls: "brewin-bikes-chip", text: singles.length ? "⇄" : "＋" });
-      fit.setAttr("aria-label", singles.length ? `Replace the ${def?.label.toLowerCase()}` : `Fit a ${def?.label.toLowerCase()}`);
-      fit.addEventListener("click", () => new PartPickerModal(ctx, build, slot, singles[0] ?? null).open());
+      const name = def?.label.toLowerCase() ?? "part";
+      iconBtn(label, singles.length ? "arrow-left-right" : "plus", singles.length ? `Replace the ${name}` : `Fit a ${name}`, () => new PartPickerModal(ctx, build, slot, singles[0] ?? null).open(), "brewin-bikes-more");
 
       if (!singles.length) {
         const covered = all.length > 0;
@@ -116,7 +113,7 @@ export function renderWheelset(panel: HTMLElement, ctx: ViewContext, build: Buil
 
   const note = panel.createDiv({ cls: "brewin-bikes-muted brewin-bikes-wheelnote" });
   note.setText(
-    `Fitting a pair writes one note covering both sides. When one wears out first, use “keep front only” to break the pair — the surviving side keeps its fitting date and its mileage. Hubs are optional: record them when their bearings are serviced on their own clock.`
+    `Fitting a pair writes one note covering both sides. When one wears out first, use “Keep the front tyre only” under ⋯ to break the pair: the surviving side keeps its fitting date and its mileage. Hubs are optional: record them when their bearings are serviced on their own clock.`
   );
   if (ctx.settings.pressureOn) renderPressure(panel, ctx, build);
 }

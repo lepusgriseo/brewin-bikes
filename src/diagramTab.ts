@@ -33,6 +33,7 @@ import { km, ViewContext } from "./viewContext";
 import { byUrgency, clockGap, shade, wearOf } from "./wear";
 import { PartPickerModal } from "./partPickerModal";
 import { RidesModal } from "./ridesModal";
+import { chip } from "./ui";
 import { BikeModal } from "./bikeModal";
 import { StartClockModal } from "./startClockModal";
 import { renderPartCard } from "./partCard";
@@ -101,9 +102,7 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
   if (!build) {
     const empty = root.createDiv({ cls: "brewin-bikes-empty" });
     empty.createEl("p", { text: "No bikes yet." });
-    empty.createEl("button", { cls: "brewin-bikes-chip", text: "＋ Add your first bike" }).addEventListener("click", () => {
-      new BikeModal(ctx, null, () => ctx.refresh()).open();
-    });
+    chip(empty, "plus", "Add your first bike", () => new BikeModal(ctx, null, () => ctx.refresh()).open(), "is-cta");
     return;
   }
 
@@ -161,7 +160,7 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
       t.style.fontSize = `${(label === "+" ? 17 : 13) * k}px`;
     }
     const title = svg(group, "title", {});
-    title.textContent = parts.length ? `${slot.label} — ${parts.map((p) => p.title).join(", ")}` : `${slot.label} — empty: tap to add one`;
+    title.textContent = parts.length ? `${slot.label}: ${parts.map((p) => p.title).join(", ")}` : `${slot.label}: empty, tap to add one`;
 
     group.addEventListener("keydown", (ev) => {
       const key = (ev).key;
@@ -205,46 +204,38 @@ export function renderDiagram(body: HTMLElement, ctx: ViewContext, state: Diagra
 
 function renderSummary(root: HTMLElement, ctx: ViewContext, build: Build): void {
   const bar = root.createDiv({ cls: "brewin-bikes-summary" });
+  const top = bar.createDiv({ cls: "brewin-bikes-summary-top" });
 
-  const odo = bar.createDiv({ cls: "brewin-bikes-odo" });
+  const odo = top.createDiv({ cls: "brewin-bikes-odo" });
   odo.createSpan({ cls: "brewin-bikes-odo-value", text: km(build.km) });
-  const detail = build.bike.baseKm > 0 ? `${km(build.bike.baseKm)} before tracking + ${build.rides.length} ride${build.rides.length === 1 ? "" : "s"}` : `${build.rides.length} ride${build.rides.length === 1 ? "" : "s"}`;
-  odo.createSpan({ cls: "brewin-bikes-odo-detail", text: detail });
-
-  const typeDef = BIKE_TYPE_BY_ID.get(build.bike.type);
-  if (typeDef && build.bike.type !== "geared") {
-    const chip = bar.createDiv({ cls: "brewin-bikes-typechip" });
-    chip.setText(typeDef.label);
-    chip.setAttr("aria-label", typeDef.description);
-  }
-
+  const rides = `${build.rides.length} ride${build.rides.length === 1 ? "" : "s"}`;
   const coverage = slotCoverage(build);
-  const stat = (label: string, value: string, cls = "") => {
-    const box = bar.createDiv({ cls: "brewin-bikes-stat" + (cls ? " " + cls : "") });
-    box.createSpan({ cls: "brewin-bikes-stat-value", text: value });
-    box.createSpan({ cls: "brewin-bikes-stat-label", text: label });
-  };
-  stat("slots filled", `${coverage.filled}/${coverage.total}`);
-  const due = build.wear.filter((w) => w.level === "due" || w.level === "overdue").length;
-  stat("need attention", String(due), due ? "is-due" : "");
+  const typeDef = BIKE_TYPE_BY_ID.get(build.bike.type);
+  const bits = [
+    build.bike.baseKm > 0 ? `${km(build.bike.baseKm)} before tracking + ${rides}` : rides,
+    `${coverage.filled} of ${coverage.total} slots filled`,
+    ...(typeDef && build.bike.type !== "geared" ? [typeDef.label.toLowerCase()] : []),
+  ];
+  odo.createSpan({ cls: "brewin-bikes-odo-detail", text: bits.join(" · ") });
 
-  const today = ctx.store.today();
-  const checked = build.bike.lastCheck === today;
+  const checked = build.bike.lastCheck === ctx.store.today();
   if (ctx.settings.preRideOn) {
-  const check = bar.createEl("button", { cls: "brewin-bikes-chip brewin-bikes-checkbtn" + (checked ? " is-done" : " is-cta") });
-  check.setText(checked ? "✓ Checked today" : "Pre-ride check");
-  check.setAttr("aria-label", checked ? "Checked today: open the check again" : "Pre-ride check");
-  check.addEventListener("click", () => new PreRideModal(ctx, build).open());
+    const check = chip(top, checked ? "check" : "clipboard-check", checked ? "Checked today" : "Pre-ride check", () => new PreRideModal(ctx, build).open(), "brewin-bikes-checkbtn" + (checked ? " is-done" : ""));
+    check.setAttr("aria-label", checked ? "Checked today: open the check again" : "Pre-ride check");
   }
+
+  const nag = (icon: string, text: string, run: () => void, cls = "") => {
+    const b = bar.createEl("button", { cls: "brewin-bikes-nag" + cls });
+    setIcon(b.createSpan({ cls: "brewin-bikes-nag-icon" }), icon);
+    b.createSpan({ text });
+    b.addEventListener("click", run);
+  };
+  const due = build.wear.filter((w) => w.level === "due" || w.level === "overdue").length;
+  if (due) nag("wrench", `${due} part${due === 1 ? " needs" : "s need"} attention`, () => ctx.showService());
 
   // The nag that keeps every odometer in this plugin worth trusting.
-  if (ctx.settings.ridesOn && ctx.garage.unclaimedRides.length) {
-    const nag = bar.createEl("button", { cls: "brewin-bikes-nag" });
-    const icon = nag.createSpan({ cls: "brewin-bikes-nag-icon" });
-    setIcon(icon, "alert-circle");
-    nag.createSpan({ text: `${ctx.garage.unclaimedRides.length} ride${ctx.garage.unclaimedRides.length === 1 ? "" : "s"} not on any bike — assign` });
-    nag.addEventListener("click", () => new RidesModal(ctx).open());
-  }
+  const loose = ctx.settings.ridesOn ? ctx.garage.unclaimedRides.length : 0;
+  if (loose) nag("circle-alert", `${loose} ride${loose === 1 ? "" : "s"} not on any bike: assign ${loose === 1 ? "it" : "them"}`, () => new RidesModal(ctx).open());
 
   // Parts with a schedule but no starting point: their clocks cannot run until someone says when
   // they went on. One button for the lot, because they usually all went on together.
@@ -253,10 +244,8 @@ function renderSummary(root: HTMLElement, ctx: ViewContext, build: Build): void 
     return gap === "start" || gap === "date";
   });
   if (waiting.length) {
-    const prompt = bar.createEl("button", { cls: "brewin-bikes-nag is-clock" });
-    setIcon(prompt.createSpan({ cls: "brewin-bikes-nag-icon" }), "timer");
-    prompt.createSpan({ text: `${waiting.length} part${waiting.length === 1 ? "" : "s"} can't be tracked yet — set when ${waiting.length === 1 ? "it" : "they"} went on` });
-    prompt.addEventListener("click", () => new StartClockModal(ctx, build, waiting.map((w) => w.part)).open());
+    const it = waiting.length === 1 ? "it" : "they";
+    nag("timer", `${waiting.length} part${waiting.length === 1 ? "" : "s"} can't be tracked yet: say when ${it} went on`, () => new StartClockModal(ctx, build, waiting.map((w) => w.part)).open(), " is-clock");
   }
 }
 
@@ -272,7 +261,7 @@ function renderWarnings(root: HTMLElement, ctx: ViewContext, build: Build): void
       const link = warn.createSpan({ cls: "brewin-bikes-link", text: `${part.title} (${part.rawSlot ?? "?"})` });
       link.addEventListener("click", () => ctx.open(part.path));
     }
-    warn.createDiv({ cls: "brewin-bikes-muted", text: "Either the part or the bike's drivetrain is wrong — nothing has been removed." });
+    warn.createDiv({ cls: "brewin-bikes-muted", text: "Either the part or the bike's drivetrain is wrong. Nothing has been removed." });
   }
 
   if (build.unplaced.length) {
@@ -307,8 +296,8 @@ function renderWarnings(root: HTMLElement, ctx: ViewContext, build: Build): void
 function rowStatus(wear: Wear): string | null {
   if (wear.level !== "unknown") {
     // The first clock only, without the "(0 km ridden)" aside: a row has room for one fact.
-    const text = wear.summary.replace(/ \(.*\)$/, "").replace(/^Overdue — /, "overdue · ");
-    return text.split(" · ").slice(0, wear.level === "overdue" ? 2 : 1).join(" ");
+    const text = wear.summary.replace(/ \(.*\)$/, "").replace(/^Overdue: /, "");
+    return text.split(" · ")[0];
   }
   const gap = clockGap(wear.part);
   return gap === "schedule" ? null : wear.summary;
@@ -331,12 +320,22 @@ function renderSlotList(root: HTMLElement, ctx: ViewContext, build: Build, state
     if (!inGroup.length) continue;
     list.createDiv({ cls: "brewin-bikes-slotgroup", text: GROUP_LABELS[group] });
     let wheels = false;
+    const empty: SlotDef[] = [];
     for (const slot of inGroup) {
       if (isWheelsetSlot(slot.id)) {
         if (wheels) continue;
         wheels = true;
       }
-      renderSlotRow(list, ctx, build, state, slot, today, choose);
+      // An empty slot is a name to tap, not a row: a new bike has twenty of them.
+      if (!partsIn(build, slot.id).length && !isOpen(state, slot.id)) empty.push(slot);
+      else renderSlotRow(list, ctx, build, state, slot, today, choose);
+    }
+    if (empty.length) {
+      const names = list.createDiv({ cls: "brewin-bikes-empties" });
+      for (const slot of empty) {
+        const text = isWheelsetSlot(slot.id) ? "Wheels, hubs & tyres" : slot.label;
+        chip(names, "plus", text, () => choose(slot.id), "is-empty").setAttr("aria-label", `${text}: empty. Add one`);
+      }
     }
   }
 }
@@ -362,7 +361,7 @@ function renderSlotRow(
   const setup = wheels ? bikeSetup(build) : null;
   const setupNote = setup && setup.same && setup.front && setup.front !== "mixed" ? ` · ${setupLabel(setup.front).toLowerCase()}` : "";
   text.createDiv({ cls: "brewin-bikes-slotrow-label", text: wheels ? `Wheels, hubs & tyres${setupNote}` : slot.label });
-  text.createDiv({ cls: "brewin-bikes-slotrow-part", text: parts.length ? parts.map((p) => p.title).join(" · ") : "empty" });
+  text.createDiv({ cls: "brewin-bikes-slotrow-part", text: parts.length ? parts.map((p) => p.title).join(" · ") : "Nothing here yet" });
   const worst = parts.map((p) => wearOf(p, odoOf(build), today)).sort(byUrgency)[0];
   const status = worst ? rowStatus(worst) : null;
   if (status) head.createSpan({ cls: `brewin-bikes-badge is-${shade(worst)}`, text: status });
@@ -390,20 +389,16 @@ function renderSlotRow(
     // An empty place on the drawing: the new part is one tap away, slot and bike already filled in.
     const have = candidatesFor(ctx.garage, def.id, build.bike.title).length;
     const add = body.createDiv({ cls: "brewin-bikes-addrow" });
-    add.createEl("button", { cls: "brewin-bikes-chip is-cta", text: `＋ New ${def.label.toLowerCase()}` }).addEventListener("click", () => {
-      new PartModal(ctx, [def.id], { bike: build.bike.title, atKm: build.km }).open();
-    });
+    chip(add, "plus", `New ${def.label.toLowerCase()}`, () => new PartModal(ctx, [def.id], { bike: build.bike.title, atKm: build.km }).open(), "is-cta");
     if (have) {
-      add.createEl("button", { cls: "brewin-bikes-chip", text: `Fit one I have (${have})` }).addEventListener("click", () => new PartPickerModal(ctx, build, def.id, null).open());
+      chip(add, "package", `Fit one I have (${have})`, () => new PartPickerModal(ctx, build, def.id, null).open());
     }
     body.createDiv({ cls: "brewin-bikes-hint", text: `Nothing recorded here yet. A new one goes on ${build.bike.title} from today, at ${km(build.km)} on its odometer.` });
     return;
   }
-  const fit = body.createEl("button", { cls: "brewin-bikes-chip brewin-bikes-fit", text: "⇄ Replace" });
-  fit.addEventListener("click", () => new PartPickerModal(ctx, build, def.id, parts[0] ?? null).open());
   for (const part of parts) {
     const pairedElsewhere = part.slots.find((s) => s !== slot.id);
-    renderPartCard(body, ctx, build, part, wearOf(part, odoOf(build), today), { splitKeep: pairedElsewhere ? slot.id : undefined });
+    renderPartCard(body, ctx, build, part, wearOf(part, odoOf(build), today), { splitKeep: pairedElsewhere ? slot.id : undefined, replace: () => new PartPickerModal(ctx, build, def.id, part).open() });
   }
   if (!wheelPages && ctx.settings.pressureOn && /-tyre$/.test(slot.id)) renderPressure(body, ctx, build);
 }

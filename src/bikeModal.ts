@@ -1,3 +1,4 @@
+import { dressWindow, windowFoot } from "./ui";
 import { Modal, Notice, Setting } from "obsidian";
 import { NewBikeFields } from "./bikeStore";
 import { BIKE_TYPES, BIKE_TYPE_BY_ID, BikeType, slotIdsFor } from "./slots";
@@ -26,7 +27,7 @@ export class BikeModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
-    contentEl.addClass("brewin-bikes-modal");
+    dressWindow(this);
 
     if (this.existing) {
       this.titleEl.setText(this.existing.title);
@@ -38,32 +39,27 @@ export class BikeModal extends Modal {
       this.typeSetting(contentEl);
       new Setting(contentEl)
         .setName("Distance before tracking")
-        .setDesc("What this bike had done before any ride note named it. Set once and leave alone.")
+        .setDesc("Kilometres done before any ride note named it.")
         .addText((t) =>
           t.setValue(String(this.fields.baseKm)).onChange((v) => {
             const n = Number(v.replace(/[^\d.]/g, ""));
             this.fields.baseKm = Number.isFinite(n) && n >= 0 ? n : 0;
           })
         );
-      new Setting(contentEl).addButton((b) =>
-        b
-          .setButtonText("Save")
-          .setCta()
-          .onClick(() => {
-            const bike = this.existing!;
-            void Promise.all([this.ctx.store.setBaseKm(bike, this.fields.baseKm), this.ctx.store.setBikeType(bike, this.fields.type)]).then(() => {
-              this.close();
-              this.onDone();
-            });
-          })
-      );
+      windowFoot(this, "Save", () => {
+        const bike = this.existing!;
+        void Promise.all([this.ctx.store.setBaseKm(bike, this.fields.baseKm), this.ctx.store.setBikeType(bike, this.fields.type)]).then(() => {
+          this.close();
+          this.onDone();
+        });
+      });
       return;
     }
 
     this.titleEl.setText("New bike");
     new Setting(contentEl)
       .setName("Name")
-      .setDesc("What you call it. This is what parts and rides point at.")
+      .setDesc("Parts and rides point at this.")
       .addText((t) =>
         t.setPlaceholder("Arkose").onChange((v) => {
           this.fields.title = v;
@@ -98,7 +94,7 @@ export class BikeModal extends Modal {
     );
     new Setting(contentEl)
       .setName("Distance before tracking")
-      .setDesc("Kilometres already ridden. Leave at 0 if you are starting from new or do not know.")
+      .setDesc("Kilometres already ridden, or 0.")
       .addText((t) =>
         t.setPlaceholder("0").onChange((v) => {
           const n = Number(v.replace(/[^\d.]/g, ""));
@@ -106,12 +102,7 @@ export class BikeModal extends Modal {
         })
       );
 
-    new Setting(contentEl).addButton((b) =>
-      b
-        .setButtonText("Create")
-        .setCta()
-        .onClick(() => void this.create())
-    );
+    windowFoot(this, "Create", () => void this.create());
   }
 
   /**
@@ -138,7 +129,7 @@ export class BikeModal extends Modal {
     if (this.existing && this.existing.type !== this.fields.type) {
       setting.descEl.createDiv({
         cls: "brewin-bikes-warnline",
-        text: "Changing this leaves anything already fitted in place — parts the new type has no slot for will be flagged rather than deleted.",
+        text: "Changing this leaves anything already fitted in place. Parts the new type has no slot for are flagged, not deleted.",
       });
     }
   }

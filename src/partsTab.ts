@@ -4,7 +4,8 @@
 
 import { buildFor, fittedParts, odoOf } from "./garage";
 import { GROUP_LABELS, PAIR_SLOT, slotIdsFor, SLOT_BY_ID } from "./slots";
-import { km, ViewContext } from "./viewContext";
+import { iconBtn } from "./bar";
+import { day, km, ViewContext } from "./viewContext";
 import { setupLabel } from "./wheelset";
 import { shade, wearOf } from "./wear";
 
@@ -52,15 +53,13 @@ export function renderParts(root: HTMLElement, ctx: ViewContext): void {
 
     const specCell = row.createEl("td", { cls: "brewin-bikes-muted brewin-bikes-cell-spec", text: part.spec ?? (part.setup ? "" : "—") });
     if (part.setup) specCell.createSpan({ cls: `brewin-bikes-setup is-${part.setup}`, text: setupLabel(part.setup) });
-    row.createEl("td", { cls: "brewin-bikes-muted", text: part.fittedOn ?? "—", attr: { "data-label": "Fitted" } });
+    row.createEl("td", { cls: "brewin-bikes-muted", text: part.fittedOn ? day(part.fittedOn) : "—", attr: { "data-label": "Fitted" } });
     row.createEl("td", { text: wear.ridden === null ? "—" : km(wear.ridden), attr: { "data-label": "Ridden" } });
 
     const statusCell = row.createEl("td", { cls: "brewin-bikes-cell-status" });
     statusCell.createSpan({ cls: `brewin-bikes-badge is-${shade(wear)}`, text: wear.summary });
     if (def) {
-      const go = statusCell.createSpan({ cls: "brewin-bikes-link brewin-bikes-goto", text: "◎" });
-      go.setAttr("aria-label", "Show on the diagram");
-      go.addEventListener("click", () => ctx.focusSlot(build.bike.title, def.id));
+      iconBtn(statusCell, "crosshair", `Show ${part.title} on the drawing`, () => ctx.focusSlot(build.bike.title, def.id), "brewin-bikes-goto");
     }
   }
 }

@@ -1,3 +1,4 @@
+import { dressWindow, windowFoot } from "./ui";
 import { money } from "./parse";
 import { Modal, Notice, Setting } from "obsidian";
 import { NewPartFields } from "./bikeStore";
@@ -36,11 +37,10 @@ export class PartModal extends Modal {
     const what = this.fields.slots.length === 1 ? (SLOT_BY_ID.get(this.fields.slots[0])?.label.toLowerCase() ?? "part") : "part";
     this.titleEl.setText(this.fields.fitTo ? `New ${what} for ${this.fields.fitTo.bike}` : `New ${what}`);
     const { contentEl } = this;
-    contentEl.addClass("brewin-bikes-modal");
+    dressWindow(this);
 
     new Setting(contentEl)
       .setName("Name")
-      .setDesc("What the note will be called. “Shimano CN-HG601 chain” beats “chain”.")
       .addText((t) =>
         // setValue: picking a slot redraws the dialog, and must not wipe what was already typed.
         t
@@ -53,9 +53,9 @@ export class PartModal extends Modal {
 
     new Setting(contentEl)
       .setName("Slot")
-      .setDesc("Pair options fit one note to both sides — a wheelset or a set of tyres is one thing.")
+      .setDesc("A pair is one note for both sides.")
       .addDropdown((d) => {
-        d.addOption("", "— unassigned —");
+        d.addOption("", "Not set");
         // Pairs first within their group, since buying a set is the common case.
         const pairFor = new Map<string, PairKey[]>();
         for (const key of Object.keys(PAIR_SLOT) as PairKey[]) {
@@ -103,7 +103,7 @@ export class PartModal extends Modal {
     );
     new Setting(contentEl)
       .setName("Spec")
-      .setDesc("Whatever identifies this exact thing — “11-speed, 116 links”, “700×42c tubeless”.")
+      .setDesc("Such as 11-speed, 116 links.")
       .addText((t) =>
         t.setValue(this.fields.spec).onChange((v) => {
           this.fields.spec = v;
@@ -112,7 +112,7 @@ export class PartModal extends Modal {
 
     if (this.ctx.settings.costsOn) new Setting(contentEl)
       .setName("Price")
-      .setDesc("What it cost. Optional; it goes into the bike's costs and cost per km.")
+      .setDesc("Optional. Counts in the bike's costs.")
       .addText((t) => {
         t.inputEl.setAttr("inputmode", "decimal");
         t.setPlaceholder("0.00")
@@ -126,10 +126,10 @@ export class PartModal extends Modal {
     if (this.fields.slots.some((s) => /-(tyre|wheel)$/.test(s))) {
       new Setting(contentEl)
         .setName("Setup")
-        .setDesc("Tubeless, or on inner tubes — shown on the wheels page so you know what to carry.")
+        .setDesc("So you know what to carry.")
         .addDropdown((d) =>
           d
-            .addOption("", "— not recorded —")
+            .addOption("", "Not recorded")
             .addOption("tubeless", "Tubeless")
             .addOption("tubes", "Inner tubes")
             .setValue(this.fields.setup ?? "")
@@ -154,7 +154,7 @@ export class PartModal extends Modal {
       );
     new Setting(contentEl)
       .setName("Every … months")
-      .setDesc("Blank for no calendar clock. Whichever clock runs out first wins.")
+      .setDesc("Blank for no calendar clock. The first to run out wins.")
       .addText((t) =>
         t
           .setPlaceholder("12")
@@ -169,7 +169,7 @@ export class PartModal extends Modal {
       new Setting(contentEl).setName("Shelf").setHeading();
       new Setting(contentEl).setName("Status").addDropdown((d) =>
         d
-          .addOption("spare", "Spare — on the shelf")
+          .addOption("spare", "Spare, on the shelf")
           .addOption("worn", "Worn but usable")
           .addOption("retired", "Retired")
           .setValue(this.fields.status)
@@ -179,7 +179,7 @@ export class PartModal extends Modal {
       );
       new Setting(contentEl)
         .setName("How many")
-        .setDesc("For identical spares kept in a box — three chains of the same model is one note, quantity 3.")
+        .setDesc("Three of the same chain is one note, quantity 3.")
         .addText((t) =>
           t.setValue("1").onChange((v) => {
             const n = Number(v.replace(/[^\d]/g, ""));
@@ -188,12 +188,7 @@ export class PartModal extends Modal {
         );
     }
 
-    new Setting(contentEl).addButton((b) =>
-      b
-        .setButtonText(this.fields.fitTo ? "Create and fit" : "Create")
-        .setCta()
-        .onClick(() => void this.create())
-    );
+    windowFoot(this, this.fields.fitTo ? "Create and fit" : "Create", () => void this.create());
   }
 
   private async create(): Promise<void> {

@@ -18,6 +18,8 @@ export interface ViewContext {
   selectBike(title: string): void;
   /** Jump to the diagram with a slot already open — used by the parts and service tabs. */
   focusSlot(bike: string, slot: string): void;
+  /** Go to the Service tab. */
+  showService(): void;
   /** Scroll the open slot into view after the next redraw — for a pin tapped on the drawing. */
   revealSlot(): void;
 }

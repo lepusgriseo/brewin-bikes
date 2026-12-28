@@ -7,6 +7,8 @@ import { PAIR_SLOT, SLOT_BY_ID, SlotId } from "./slots";
 import { Build, Part, TyreSetup, Wear } from "./types";
 import { setupLabel } from "./wheelset";
 import { day, km, ViewContext } from "./viewContext";
+import { showMenuAt } from "./bar";
+import { chip } from "./ui";
 import { ServiceModal } from "./serviceModal";
 import { StartClockModal } from "./startClockModal";
 import { clockGap, explainWear, shade } from "./wear";
@@ -16,6 +18,8 @@ import { PriceModal } from "./priceModal";
 export interface PartCardOptions {
   /** When this part sits in a pair, offering to break it needs to know which side to keep. */
   splitKeep?: SlotId;
+  /** What Replace does; left out where the surrounding layout has its own. */
+  replace?: () => void;
   /** Suppresses the make/model line where the surrounding layout already says it. */
   compact?: boolean;
 }
@@ -40,7 +44,7 @@ export function renderPartCard(parent: HTMLElement, ctx: ViewContext, build: Bui
 
   const meta = card.createDiv({ cls: "brewin-bikes-part-meta" });
   meta.createSpan({ cls: `brewin-bikes-badge is-${shade(wear)}`, text: wear.summary });
-  if (part.fittedOn) meta.createSpan({ cls: "brewin-bikes-muted", text: `fitted ${part.fittedOn}` });
+  if (part.fittedOn) meta.createSpan({ cls: "brewin-bikes-muted", text: `fitted ${day(part.fittedOn)}` });
   if (wear.ridden !== null) meta.createSpan({ cls: "brewin-bikes-muted", text: `${km(wear.ridden)} on it` });
   if (ctx.settings.costsOn && part.price !== null) {
     const per = partPerKm(part, wear.ridden);
@@ -74,19 +78,20 @@ export function renderPartCard(parent: HTMLElement, ctx: ViewContext, build: Bui
   // buttons wrapped to three rows on a phone, with "worn out" — which takes the part off and stops
   // its clock — one slip away from "log service".
   const actions = card.createDiv({ cls: "brewin-bikes-part-actions" });
-  actions.createEl("button", { cls: "brewin-bikes-chip", text: "✓ Log service" }).addEventListener("click", () => new ServiceModal(ctx, part).open());
+  chip(actions, "check", "Log service", () => new ServiceModal(ctx, part).open());
 
   const gap = clockGap(part);
   if (gap === "start" || gap === "date") {
-    const start = actions.createEl("button", { cls: "brewin-bikes-chip is-cta", text: "⏱ When did it go on?" });
-    start.addEventListener("click", () => new StartClockModal(ctx, build, [part]).open());
-  }
+    chip(actions, "timer", "When did it go on?", () => new StartClockModal(ctx, build, [part]).open(), "is-cta");
+  } else if (opts.replace) chip(actions, "arrow-left-right", "Replace", opts.replace);
 
-  const more = actions.createEl("button", { cls: "brewin-bikes-icon-btn brewin-bikes-more" });
+  const more = actions.createEl("button", { cls: "clickable-icon brewin-bikes-more", attr: { "aria-haspopup": "menu" } });
   setIcon(more, "more-horizontal");
   more.setAttr("aria-label", `More for ${part.title}`);
   more.addEventListener("click", (ev) => {
     const menu = new Menu();
+    const replace = opts.replace;
+    if (replace && (gap === "start" || gap === "date")) menu.addItem((i) => i.setTitle("Replace").setIcon("arrow-left-right").onClick(replace));
     if (paired && opts.splitKeep) {
       const keep = opts.splitKeep;
       const keepLabel = SLOT_BY_ID.get(keep)?.label ?? "this side";
@@ -119,7 +124,7 @@ export function renderPartCard(parent: HTMLElement, ctx: ViewContext, build: Bui
         .setWarning(true)
         .onClick(() => void takeOff(ctx, part, "retired"))
     );
-    menu.showAtMouseEvent(ev);
+    showMenuAt(menu, ev);
   });
 }
 

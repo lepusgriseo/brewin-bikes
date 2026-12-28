@@ -1,3 +1,4 @@
+import { dressWindow, windowFoot } from "./ui";
 import { Modal, Notice } from "obsidian";
 import { ownChecks, preRideChecks } from "./preride";
 import { partWidth, pressurePlan } from "./pressure";
@@ -17,7 +18,8 @@ export class PreRideModal extends Modal {
   onOpen(): void {
     const { contentEl, build, ctx } = this;
     this.titleEl.setText(`Before riding ${build.bike.title}`);
-    contentEl.addClass("brewin-bikes-modal", "brewin-bikes-preride");
+    dressWindow(this);
+    contentEl.addClass("brewin-bikes-preride");
     const file = ctx.store.fileFor(build.bike.path);
     const fm = file ? ctx.app.metadataCache.getFileCache(file)?.frontmatter : undefined;
     let pressure: { front: number | null; rear: number | null } | undefined;
@@ -49,10 +51,7 @@ export class PreRideModal extends Modal {
     }
     paint();
     contentEl.createDiv({ cls: "brewin-bikes-muted", text: "Add your own checks to the bike note as checks: (a list)." });
-    const row = contentEl.createDiv({ cls: "brewin-bikes-modal-buttons" });
-    row.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
-    const go = row.createEl("button", { cls: "mod-cta", text: "Ready to ride" });
-    go.addEventListener("click", () => {
+    windowFoot(this, "Ready to ride", () => {
       void ctx.store.logCheck(build.bike).then(() => {
         new Notice(ticked.size === checks.length ? `${build.bike.title}: all checked. Enjoy the ride.` : `${build.bike.title}: checked ${ticked.size} of ${checks.length}.`);
         this.close();

@@ -1,3 +1,4 @@
+import { dressWindow, windowFoot } from "./ui";
 import { Modal, Notice, Setting } from "obsidian";
 import { candidatesFor } from "./garage";
 import { PAIR_SLOT, SLOT_BY_ID, SlotId } from "./slots";
@@ -52,12 +53,12 @@ export class PartPickerModal extends Modal {
   onOpen(): void {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.addClass("brewin-bikes-modal");
-    this.titleEl.setText(`${this.targetLabel()} — ${this.build.bike.title}`);
+    dressWindow(this);
+    this.titleEl.setText(`${this.targetLabel()} on ${this.build.bike.title}`);
 
     contentEl.createEl("p", {
       cls: "brewin-bikes-muted",
-      text: `Wear is counted from the odometer at the moment of fitting — ${km(this.build.km)} right now.`,
+      text: `Wear is counted from the odometer at the moment of fitting: ${km(this.build.km)} right now.`,
     });
 
     const pair = this.pairDef();
@@ -66,10 +67,10 @@ export class PartPickerModal extends Modal {
       const thisLabel = SLOT_BY_ID.get(this.slot)?.label ?? "this side";
       new Setting(contentEl)
         .setName("Fit to")
-        .setDesc("A pair is one note covering both sides — fitted once, serviced once, replaced once.")
+        .setDesc("A pair is one note covering both sides: fitted once, serviced once, replaced once.")
         .addDropdown((d) =>
           d
-            .addOption("both", `Both — ${thisLabel.toLowerCase()} and ${otherLabel.toLowerCase()}`)
+            .addOption("both", `Both: ${thisLabel.toLowerCase()} and ${otherLabel.toLowerCase()}`)
             .addOption("one", `${thisLabel} only`)
             .setValue(this.both ? "both" : "one")
             .onChange((v) => {
@@ -86,7 +87,7 @@ export class PartPickerModal extends Modal {
       line.setText(current.slots.length > 1 ? `${current.title} (currently fitted as a pair)` : current.title);
       new Setting(contentEl)
         .setName("Take the old part off")
-        .setDesc("Leave this off to keep both fitted — a bike can carry two of something.")
+        .setDesc("Leave this off to keep both fitted: a bike can carry two of something.")
         .addToggle((t) =>
           t.setValue(this.removeOld).onChange((v) => {
             this.removeOld = v;
@@ -94,8 +95,8 @@ export class PartPickerModal extends Modal {
         );
       new Setting(contentEl).setName("And send it to").addDropdown((d) =>
         d
-          .addOption("retired", "Worn out — retire it")
-          .addOption("spare", "Still good — back on the shelf")
+          .addOption("retired", "Worn out: retire it")
+          .addOption("spare", "Still good: back on the shelf")
           .setValue(this.oldGoesTo)
           .onChange((v) => {
             this.oldGoesTo = v as "spare" | "retired";
@@ -124,12 +125,10 @@ export class PartPickerModal extends Modal {
       row.createEl("button", { cls: "brewin-bikes-chip", text: "Fit" }).addEventListener("click", () => void this.fit(part));
     }
 
-    new Setting(contentEl).addButton((b) =>
-      b.setButtonText("＋ New part note").onClick(() => {
-        this.close();
-        new PartModal(this.ctx, this.targets(), { bike: this.build.bike.title, atKm: this.build.km }).open();
-      })
-    );
+    windowFoot(this, "New part", () => {
+      this.close();
+      new PartModal(this.ctx, this.targets(), { bike: this.build.bike.title, atKm: this.build.km }).open();
+    });
   }
 
   private async fit(part: Part): Promise<void> {

@@ -31,55 +31,22 @@ body.theme-dark {
 .brewin-bikes-muted { color: var(--text-muted); font-size: 0.88em; }
 .brewin-bikes-link { cursor: pointer; }
 .brewin-bikes-link:hover { color: var(--text-accent); text-decoration: underline; }
-.brewin-bikes-hint { color: var(--text-muted); padding: 12px 4px; font-size: 0.92em; }
+.brewin-bikes-hint { color: var(--text-muted); padding: 12px 0; font-size: 0.92em; }
 
 /* ── Toolbar ──────────────────────────────────────────────────────────────── */
-.brewin-bikes-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--background-modifier-border);
-  flex-wrap: wrap;
-}
-.brewin-bikes-tabs { display: flex; gap: 2px; }
-.brewin-bikes-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  color: var(--text-muted);
-}
-.brewin-bikes-tab:hover { background: var(--background-modifier-hover); }
-.brewin-bikes-tab.is-on { background: var(--background-modifier-active-hover); color: var(--text-normal); font-weight: 600; }
-.brewin-bikes-tab-icon { display: inline-flex; }
-.brewin-bikes-tab-badge {
-  background: var(--background-modifier-border);
-  border-radius: 8px;
-  padding: 0 6px;
-  font-size: 0.78em;
-  line-height: 1.5;
-}
+.brewin-bikes-tabs { display: flex; gap: 2px; padding: 2px; margin: 0 16px 4px; border-radius: 6px; background: var(--background-secondary); }
+.brewin-bikes-tabs button.brewin-bikes-tab { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: auto; padding: 6px 4px; border: none; border-radius: 4px; box-shadow: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+.brewin-bikes-tabs button.brewin-bikes-tab:hover { color: var(--text-normal); }
+.brewin-bikes-tabs button.brewin-bikes-tab.is-on { background: var(--background-modifier-border); color: var(--text-normal); }
+.brewin-bikes-tab-badge { color: var(--brewin-bikes-due); font-variant-numeric: tabular-nums; }
 .brewin-bikes-tab-badge.is-due { background: var(--brewin-bikes-due); color: #fff; }
-
-.brewin-bikes-actions { display: flex; align-items: center; gap: 6px; }
-.brewin-bikes-chip {
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 0.86em;
-  cursor: pointer;
-}
+.brewin-bikes-chip { display: inline-flex; align-items: center; gap: 6px; height: auto; padding: 4px 10px; border: 1px solid var(--background-modifier-border); border-radius: 6px; box-shadow: none; background: none; font-size: var(--font-ui-small); cursor: pointer; }
+.brewin-bikes button.brewin-bikes-chip, .brewin-bikes-window button.brewin-bikes-chip { height: auto; padding: 4px 10px; box-shadow: none; background: none; border: 1px solid var(--background-modifier-border); }
+.brewin-bikes-chip-icon { display: inline-flex; }
+.brewin-bikes-chip-icon svg { width: 15px; height: 15px; }
 .brewin-bikes-chip:hover { background: var(--background-modifier-hover); }
 .brewin-bikes-chip.is-danger:hover { border-color: var(--brewin-bikes-overdue); color: var(--brewin-bikes-overdue); }
-.brewin-bikes-chip.is-cta { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
+.brewin-bikes button.brewin-bikes-chip.is-cta, .brewin-bikes-window button.brewin-bikes-chip.is-cta { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
 .brewin-bikes-chip:disabled { opacity: 0.45; cursor: default; }
 .brewin-bikes-icon-btn {
   background: transparent;
@@ -91,75 +58,21 @@ body.theme-dark {
 }
 .brewin-bikes-icon-btn:hover { color: var(--text-normal); }
 
-/* ── Bike switcher ────────────────────────────────────────────────────────── */
-.brewin-bikes-switch {
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px 0;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.brewin-bikes-bike {
-  background: transparent;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 0.86em;
-  cursor: pointer;
-  color: var(--text-muted);
-}
-.brewin-bikes-bike.is-on {
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
-  border-color: transparent;
-  font-weight: 600;
-}
-
 /* ── Body ─────────────────────────────────────────────────────────────────── */
-.brewin-bikes-body { flex: 1; overflow: auto; padding: 12px 16px 24px; }
+.brewin-bikes-body { flex: 1; overflow: auto; padding: 4px 16px 24px; }
 .brewin-bikes-empty { text-align: center; padding: 40px 20px; color: var(--text-muted); }
 
 /* ── Summary strip ────────────────────────────────────────────────────────── */
-.brewin-bikes-summary {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding-bottom: 10px;
-}
-.brewin-bikes-odo { display: flex; flex-direction: column; }
+.brewin-bikes-summary { padding-bottom: 4px; }
+.brewin-bikes-summary-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.brewin-bikes-summary-top .brewin-bikes-chip { flex: 0 0 auto; }
+.brewin-bikes-odo { display: flex; flex-direction: column; min-width: 0; }
 .brewin-bikes-odo-value { font-size: 1.5em; font-weight: 700; line-height: 1.1; }
 .brewin-bikes-odo-detail { color: var(--text-muted); font-size: 0.8em; }
-.brewin-bikes-stat { display: flex; flex-direction: column; }
-.brewin-bikes-stat-value { font-size: 1.1em; font-weight: 600; }
-.brewin-bikes-stat-label { color: var(--text-muted); font-size: 0.78em; text-transform: lowercase; }
-.brewin-bikes-stat.is-due .brewin-bikes-stat-value { color: var(--brewin-bikes-due); }
-.brewin-bikes-nag {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.84em;
-  color: var(--brewin-bikes-due);
-  cursor: pointer;
-  border: 1px dashed var(--brewin-bikes-due);
-  border-radius: 6px;
-  padding: 4px 10px;
-}
+.brewin-bikes-nag { display: flex; align-items: center; gap: 8px; cursor: pointer; color: color-mix(in srgb, var(--brewin-bikes-due) 75%, var(--text-normal)); }
 .brewin-bikes-nag:hover { background: var(--background-modifier-hover); }
-.brewin-bikes-nag-icon { display: inline-flex; }
-.brewin-bikes-typechip {
-  align-self: center;
-  font-size: 0.74em;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-weight: 600;
-  border: 1px solid var(--text-accent);
-  color: var(--text-accent);
-  border-radius: 999px;
-  padding: 2px 10px;
-  white-space: nowrap;
-}
+.brewin-bikes-nag-icon { display: inline-flex; flex: 0 0 auto; }
+.brewin-bikes-nag-icon svg { width: 16px; height: 16px; }
 .brewin-bikes-warnline { color: var(--brewin-bikes-due); font-size: 0.86em; margin-top: 4px; }
 
 /* ── The drawing ──────────────────────────────────────────────────────────── */
@@ -198,16 +111,10 @@ body.theme-dark {
 .brewin-bikes-panel { border-top: 1px solid var(--background-modifier-border); margin-top: 10px; padding-top: 10px; }
 .brewin-bikes-panel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
 .brewin-bikes-panel-title { font-size: 1.1em; font-weight: 700; }
-.brewin-bikes-panel-group { color: var(--text-muted); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; }
+.brewin-bikes-panel-group { color: var(--text-muted); font-size: 0.8em; }
 .brewin-bikes-panel-head .brewin-bikes-chip { margin-left: auto; }
 
-.brewin-bikes-part {
-  border: 1px solid var(--background-modifier-border);
-  border-left: 3px solid var(--brewin-bikes-empty);
-  border-radius: 6px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-}
+.brewin-bikes-part { border-left: 2px solid var(--brewin-bikes-empty); padding: 2px 0 2px 10px; margin-bottom: 14px; }
 .brewin-bikes-part.is-fresh { border-left-color: var(--brewin-bikes-fresh); }
 .brewin-bikes-part.is-worn { border-left-color: var(--brewin-bikes-worn); }
 .brewin-bikes-part.is-due { border-left-color: var(--brewin-bikes-due); }
@@ -215,26 +122,18 @@ body.theme-dark {
 .brewin-bikes-part.is-unknown { border-left-color: var(--brewin-bikes-unknown); }
 .brewin-bikes-part-title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-weight: 600; }
 .brewin-bikes-part-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
-.brewin-bikes-part-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 
-.brewin-bikes-bar { height: 5px; border-radius: 3px; background: var(--background-modifier-border); margin-top: 8px; overflow: hidden; }
+.brewin-bikes-bar { height: 4px; border-radius: 2px; background: var(--background-modifier-border); margin-top: 8px; overflow: hidden; }
 .brewin-bikes-bar-fill { height: 100%; background: var(--brewin-bikes-fresh); }
 .brewin-bikes-bar-fill.is-worn { background: var(--brewin-bikes-worn); }
 .brewin-bikes-bar-fill.is-due { background: var(--brewin-bikes-due); }
 .brewin-bikes-bar-fill.is-overdue { background: var(--brewin-bikes-overdue); }
 
-.brewin-bikes-badge {
-  font-size: 0.78em;
-  border-radius: 4px;
-  padding: 1px 7px;
-  background: var(--background-modifier-border);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.brewin-bikes-badge.is-fresh { background: var(--brewin-bikes-fresh); color: #fff; }
-.brewin-bikes-badge.is-worn { background: var(--brewin-bikes-worn); color: #fff; }
-.brewin-bikes-badge.is-due { background: var(--brewin-bikes-due); color: #fff; }
-.brewin-bikes-badge.is-overdue { background: var(--brewin-bikes-overdue); color: #fff; }
+.brewin-bikes-badge { font-size: var(--font-ui-smaller); border-radius: 4px; padding: 2px 7px; background: var(--background-modifier-border); color: var(--text-muted); }
+.brewin-bikes-badge.is-fresh { background: color-mix(in srgb, var(--brewin-bikes-fresh) 16%, transparent); color: color-mix(in srgb, var(--brewin-bikes-fresh) 70%, var(--text-normal)); }
+.brewin-bikes-badge.is-worn { background: color-mix(in srgb, var(--brewin-bikes-worn) 16%, transparent); color: color-mix(in srgb, var(--brewin-bikes-worn) 70%, var(--text-normal)); }
+.brewin-bikes-badge.is-due { background: color-mix(in srgb, var(--brewin-bikes-due) 16%, transparent); color: color-mix(in srgb, var(--brewin-bikes-due) 70%, var(--text-normal)); }
+.brewin-bikes-badge.is-overdue { background: color-mix(in srgb, var(--brewin-bikes-overdue) 16%, transparent); color: color-mix(in srgb, var(--brewin-bikes-overdue) 70%, var(--text-normal)); }
 
 .brewin-bikes-unplaced { color: var(--brewin-bikes-due); font-size: 0.88em; display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -245,7 +144,7 @@ body.theme-dark {
    wear colours — and "not recorded" is muted and dashed so the gap shows without shouting. */
 .brewin-bikes-setup {
   font-size: 0.75em;
-  border-radius: 999px;
+  border-radius: 4px;
   padding: 0 8px;
   white-space: nowrap;
   border: 1px solid var(--background-modifier-border);
@@ -269,55 +168,33 @@ body.theme-dark {
 }
 .brewin-bikes-pairbadge {
   font-size: 0.72em;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   border: 1px solid var(--text-accent);
   color: var(--text-accent);
-  border-radius: 999px;
+  border-radius: 4px;
   padding: 0 7px;
   white-space: nowrap;
 }
 
-.brewin-bikes-pairband {
-  border: 1px dashed var(--background-modifier-border);
-  border-radius: 8px;
-  padding: 8px 10px 4px;
-  margin-bottom: 12px;
-  background: var(--background-secondary);
-}
-.brewin-bikes-pairband-label {
-  font-size: 0.74em;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--text-muted);
-  margin-bottom: 6px;
-}
-.brewin-bikes-pairband-row .brewin-bikes-part { background: var(--background-primary); }
+.brewin-bikes-pairband { margin-bottom: 4px; }
+.brewin-bikes-pairband-label { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-bottom: 6px; }
 
-.brewin-bikes-wheelgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.brewin-bikes-wheelgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; }
 @media (max-width: 720px) {
-  .brewin-bikes-wheelgrid { grid-template-columns: 1fr; }
+  .brewin-bikes-wheelgrid { grid-template-columns: minmax(0, 1fr); }
 }
-.brewin-bikes-wheelcol {
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  padding: 10px;
-}
+.brewin-bikes-wheelcol { min-width: 0; }
 .brewin-bikes-wheelcol-head {
   font-size: 0.78em;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--text-muted);
   font-weight: 600;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--background-modifier-border);
   margin-bottom: 8px;
 }
-.brewin-bikes-wheelslot + .brewin-bikes-wheelslot { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--background-modifier-border); }
-.brewin-bikes-wheelslot-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.brewin-bikes-wheelslot + .brewin-bikes-wheelslot { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--background-modifier-border); }
+.brewin-bikes-wheelslot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brewin-bikes-wheelslot-name { font-weight: 600; font-size: 0.92em; }
-.brewin-bikes-wheelslot-head .brewin-bikes-chip { margin-left: auto; padding: 2px 8px; }
-.brewin-bikes-wheelslot .brewin-bikes-hint { padding: 2px 0; font-size: 0.85em; font-style: italic; }
+.brewin-bikes-wheelslot .brewin-bikes-hint { padding: 0 0 6px; font-size: 0.85em; }
 .brewin-bikes-wheelnote { margin-top: 12px; font-size: 0.82em; line-height: 1.5; }
 
 /* ── Tables ───────────────────────────────────────────────────────────────── */
@@ -327,49 +204,37 @@ body.theme-dark {
   font-weight: 600;
   color: var(--text-muted);
   font-size: 0.82em;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 8px;
   border-bottom: 1px solid var(--background-modifier-border);
 }
 .brewin-bikes-table td { padding: 7px 8px; border-bottom: 1px solid var(--background-modifier-border); vertical-align: top; }
-.brewin-bikes-group td {
-  font-size: 0.78em;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-  background: var(--background-secondary);
-  padding: 4px 8px;
-}
-.brewin-bikes-row-urgent { background: rgba(194, 53, 47, 0.07); }
-.brewin-bikes-goto { margin-left: 8px; color: var(--text-muted); }
+.brewin-bikes-group td { color: var(--text-muted); font-weight: 600; padding: 12px 8px 4px; }
+.brewin-bikes-goto { float: right; flex: 0 0 auto; color: var(--text-faint); }
+.brewin-bikes-goto svg { width: 16px; height: 16px; }
 
 /* ── Service tab ──────────────────────────────────────────────────────────── */
-.brewin-bikes-due {
-  border: 1px solid var(--background-modifier-border);
-  border-left: 3px solid var(--brewin-bikes-due);
-  border-radius: 6px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-}
-.brewin-bikes-due.is-overdue { border-left-color: var(--brewin-bikes-overdue); }
-.brewin-bikes-due-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.brewin-bikes-due { padding: 10px 0; border-bottom: 1px solid var(--background-modifier-border); }
 .brewin-bikes-due-title { font-weight: 600; }
-.brewin-bikes-due-detail { display: flex; gap: 12px; margin-top: 4px; font-size: 0.9em; flex-wrap: wrap; }
+.brewin-bikes-due-detail { margin: 2px 0; }
+.brewin-bikes-due-words { color: color-mix(in srgb, var(--brewin-bikes-due) 75%, var(--text-normal)); }
+.brewin-bikes-due-words.is-overdue { color: color-mix(in srgb, var(--brewin-bikes-overdue) 75%, var(--text-normal)); }
 .brewin-bikes-due-actions { display: flex; gap: 6px; margin-top: 8px; }
 .brewin-bikes-allclear { text-align: center; padding: 32px 12px; }
 .brewin-bikes-untracked { margin-top: 20px; border-top: 1px solid var(--background-modifier-border); padding-top: 12px; }
-.brewin-bikes-untracked h4 { color: var(--text-muted); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px; }
+.brewin-bikes-untracked h4 { color: var(--text-muted); font-size: 0.85em; margin: 0 0 8px; }
 .brewin-bikes-untracked-row { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
 
 /* ── Shelf ────────────────────────────────────────────────────────────────── */
-.brewin-bikes-stock-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.brewin-bikes-stock-head .brewin-bikes-chip { margin-left: auto; }
+.brewin-bikes-stock-head { padding: 8px 0; font-weight: 600; }
+.brewin-bikes-stock-head.is-short { color: color-mix(in srgb, var(--brewin-bikes-overdue) 75%, var(--text-normal)); }
+.brewin-bikes-stock-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--background-modifier-border); }
+.brewin-bikes-stock-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.brewin-bikes-stock-row .brewin-bikes-badge { flex: 0 0 auto; }
 .brewin-bikes-spare { display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
 .brewin-bikes-qty { font-size: 0.8em; color: var(--text-muted); font-family: var(--font-monospace); }
 
 /* ── Modals ───────────────────────────────────────────────────────────────── */
-.brewin-bikes-modal .brewin-bikes-picker { max-height: 40vh; overflow: auto; margin: 6px 0; }
+.brewin-bikes-modal .brewin-bikes-picker { margin: 6px 0; }
 .brewin-bikes-picker-row {
   display: flex;
   align-items: center;
@@ -380,7 +245,7 @@ body.theme-dark {
 .brewin-bikes-picker-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .brewin-bikes-picker-title { font-weight: 600; }
 .brewin-bikes-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
-.brewin-bikes-rides { max-height: 42vh; overflow: auto; margin: 6px 0; }
+.brewin-bikes-rides { margin: 6px 0; }
 .brewin-bikes-ride {
   display: flex;
   gap: 10px;
@@ -390,54 +255,28 @@ body.theme-dark {
   font-size: 0.9em;
 }
 .brewin-bikes-ride-date { font-family: var(--font-monospace); font-size: 0.92em; }
-.brewin-bikes-ride-km { font-weight: 600; margin-left: auto; }
 .brewin-bikes-ride .brewin-bikes-link { font-size: 0.82em; color: var(--text-muted); }
-.brewin-bikes-modal-footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--background-modifier-border);
-}
-.brewin-bikes-modal-footer .brewin-bikes-chip:first-of-type { margin-left: auto; }
 
 /* ── 1.1: the list under the drawing, start dates, undo, phones ─────────────── */
 
 /* One row of tabs and a single add button. Two classes on every button rule below: Obsidian's own
    `button:not(.clickable-icon)` is (0,1,1) and would otherwise win on padding and height. */
-.brewin-bikes-toolbar { flex-wrap: nowrap; }
-.brewin-bikes-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.brewin-bikes-tabs::-webkit-scrollbar { display: none; }
-.brewin-bikes-tabs .brewin-bikes-tab { flex: none; }
-.brewin-bikes-toolbar .brewin-bikes-add {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 8px;
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
-}
-.brewin-bikes-toolbar .brewin-bikes-add:hover { color: var(--text-on-accent); filter: brightness(1.08); }
 
-/* The prompts in the summary are buttons now, so they can be reached by keyboard and tapped. */
-.brewin-bikes-summary .brewin-bikes-nag { background: transparent; box-shadow: none; height: auto; text-align: left; }
-.brewin-bikes-summary .brewin-bikes-nag.is-clock { color: var(--brewin-bikes-unknown); border-color: var(--brewin-bikes-unknown); }
+/* The prompts under the odometer are plain lines to tap. */
+.brewin-bikes-summary button.brewin-bikes-nag { width: 100%; justify-content: flex-start; height: auto; min-height: 30px; padding: 4px 0; border: none; box-shadow: none; background: none; text-align: start; white-space: normal; font-size: var(--font-ui-small); }
+.brewin-bikes-summary button.brewin-bikes-nag.is-clock { color: color-mix(in srgb, var(--brewin-bikes-unknown) 75%, var(--text-normal)); }
 
 /* A pin's invisible landing area — larger than the dot, so a finger need not hit the dot itself. */
 .brewin-bikes-pin-hit { fill: transparent; stroke: none; }
 
 /* ── The parts list, under the drawing ─────────────────────────────────────── */
 .brewin-bikes-slotlist { margin-top: 10px; }
+.brewin-bikes-empties { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.brewin-bikes button.brewin-bikes-chip.is-empty { border-style: dashed; color: var(--text-muted); }
 .brewin-bikes-slotgroup {
   margin: 14px 0 4px;
   font-size: 0.76em;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .brewin-bikes-slotrow { border-bottom: 1px solid var(--background-modifier-border); }
@@ -476,17 +315,16 @@ body.theme-dark {
 }
 .brewin-bikes-slotrow-head .brewin-bikes-badge { flex: none; white-space: nowrap; }
 .brewin-bikes-slotrow-chevron { flex: none; display: inline-flex; color: var(--text-faint); }
-.brewin-bikes-slotrow.is-open > .brewin-bikes-slotrow-head { background: var(--background-secondary); border-radius: 6px 6px 0 0; }
 .brewin-bikes-slotrow-body { padding: 8px 2px 14px; }
-.brewin-bikes-slotrow-body .brewin-bikes-fit { margin-bottom: 8px; }
 
 /* Badges with nothing to warn about. */
 .brewin-bikes-badge.is-none { background: var(--background-modifier-border); color: var(--text-muted); }
 .brewin-bikes-badge.is-unknown { background: transparent; color: var(--brewin-bikes-unknown); border: 1px solid var(--brewin-bikes-unknown); }
 
 /* ── A part's actions: the everyday one, the start date, and a menu ────────── */
-.brewin-bikes-part-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.brewin-bikes-part-actions .brewin-bikes-more { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; }
+.brewin-bikes-part-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.brewin-bikes-more { flex: 0 0 auto; width: 36px; height: 32px; }
+.brewin-bikes-part-actions .brewin-bikes-more { margin-left: auto; }
 
 /* An undo notice: message, then its button. */
 .brewin-bikes-notice { display: flex; align-items: center; gap: 12px; }
@@ -497,7 +335,7 @@ body.theme-dark {
 .brewin-bikes-tag {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--background-secondary);
   border: 1px solid var(--background-modifier-border);
   font-size: 0.84em;
@@ -532,9 +370,8 @@ body.theme-dark {
 
 /* ── Phones ───────────────────────────────────────────────────────────────── */
 @media (max-width: 700px) {
-  .brewin-bikes-toolbar { padding: 6px 10px; }
-  .brewin-bikes-tabs .brewin-bikes-tab { padding: 8px 10px; }
-  .brewin-bikes-body { padding: 10px 12px 28px; }
+  .brewin-bikes-tabs { margin: 0 12px 4px; }
+  .brewin-bikes-body { padding: 4px 12px 28px; }
 
   /* The parts table as one card per part: slot over name, then the specifics. */
   .brewin-bikes-parts-table thead { display: none; }
@@ -545,10 +382,11 @@ body.theme-dark {
   .brewin-bikes-parts-table tr { padding: 10px 0; border-bottom: 1px solid var(--background-modifier-border); }
   .brewin-bikes-parts-table td { padding: 1px 0; border: none; }
   .brewin-bikes-parts-table tr.brewin-bikes-group { padding: 14px 0 2px; border: none; }
-  .brewin-bikes-parts-table .brewin-bikes-cell-slot { font-size: 0.76em; text-transform: uppercase; letter-spacing: 0.04em; }
+  .brewin-bikes-parts-table .brewin-bikes-cell-slot { font-size: 0.76em; }
   .brewin-bikes-parts-table td[data-label] { display: inline-block; width: auto; margin-right: 12px; }
   .brewin-bikes-parts-table td[data-label]::before { content: attr(data-label) " "; color: var(--text-faint); font-size: 0.84em; }
-  .brewin-bikes-parts-table .brewin-bikes-cell-status { margin-top: 4px; }
+  .brewin-bikes-parts-table td.brewin-bikes-cell-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brewin-bikes-parts-table td.brewin-bikes-cell-spec { display: inline; margin-right: 12px; }
 
   .brewin-bikes-part-actions .brewin-bikes-chip { min-height: 36px; }
 }
@@ -562,10 +400,6 @@ body.theme-dark {
 .brewin-bikes-slotrow-body .brewin-bikes-panel-title,
 .brewin-bikes-slotrow-body .brewin-bikes-panel-group { display: none; }
 
-@media (max-width: 700px) {
-  /* Four labelled tabs and the add button fit a phone once the icons go. */
-  .brewin-bikes-tabs .brewin-bikes-tab-icon { display: none; }
-}
 
 /* A wide pane puts the list beside the drawing, so an opened part is on screen without scrolling
    past a 500-pixel bicycle. Keyed to the pane, not the window: a narrow split on a big monitor
@@ -603,7 +437,7 @@ body.is-phone .workspace-leaf-content .view-content.brewin-bikes { padding-botto
 body.is-phone .brewin-bikes-body { padding-bottom: calc(var(--brewin-bikes-navbar-room) + 24px); }
 
 /* ── History & costs ────────────────────────────────────────────────────── */
-.brewin-bikes-history { margin: 18px 0 8px; }
+.brewin-bikes-history { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--background-modifier-border); }
 .brewin-bikes-history h3 { margin: 0 0 4px; font-size: 1.05em; }
 .brewin-bikes-history-summary { margin-bottom: 8px; }
 .brewin-bikes-history-total { color: var(--text-normal); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -617,7 +451,7 @@ body.is-phone .brewin-bikes-body { padding-bottom: calc(var(--brewin-bikes-navba
 .brewin-bikes-history-list > .brewin-bikes-chip { align-self: flex-start; margin-top: 6px; }
 
 /* ── Tyre pressure ──────────────────────────────────────────────────────── */
-.brewin-bikes-pressure { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-secondary); }
+.brewin-bikes-pressure { margin-top: 14px; padding: 14px 0 0; border-top: 1px solid var(--background-modifier-border); }
 .brewin-bikes-pressure-title { font-weight: 600; margin-bottom: 6px; }
 .brewin-bikes-pressure-inputs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
 .brewin-bikes-pressure-field { display: flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
@@ -635,11 +469,10 @@ body.is-phone .brewin-bikes .brewin-bikes-pressure-field input[type="text"] { mi
 .brewin-bikes-preride-row input { margin-top: 3px; flex: 0 0 auto; }
 .brewin-bikes-preride-row.is-urgent .brewin-bikes-preride-text > div:first-child { color: var(--text-error); font-weight: 600; }
 .brewin-bikes-preride-row.is-done .brewin-bikes-preride-text > div:first-child { color: var(--text-muted); text-decoration: line-through; }
-.brewin-bikes-modal-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .brewin-bikes .brewin-bikes-checkbtn.is-done { color: var(--text-success); }
 
 /* ── Compatibility hints ────────────────────────────────────────────────── */
-.brewin-bikes-compat { margin: 10px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--background-modifier-border); display: flex; flex-direction: column; gap: 6px; }
+.brewin-bikes-compat { margin: 10px 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--background-modifier-border); display: flex; flex-direction: column; gap: 6px; }
 .brewin-bikes-compat-row { display: flex; gap: 8px; align-items: flex-start; overflow-wrap: anywhere; }
 .brewin-bikes-compat-icon { display: inline-flex; flex: 0 0 auto; margin-top: 2px; color: var(--text-muted); }
 .brewin-bikes-compat-icon svg { width: 16px; height: 16px; }
@@ -649,7 +482,6 @@ body.is-phone .brewin-bikes .brewin-bikes-pressure-field input[type="text"] { mi
 .brewin-bikes .brewin-bikes-why { background: none; box-shadow: none; border: none; padding: 0 6px; height: auto; min-height: 28px; color: var(--text-accent); font-size: var(--font-ui-smaller); cursor: pointer; }
 .brewin-bikes-explain { margin: 4px 0 6px; padding: 6px 10px; border-left: 3px solid var(--background-modifier-border); color: var(--text-muted); font-size: var(--font-ui-small); }
 .brewin-bikes-explain p { margin: 2px 0; }
-body.is-phone .brewin-bikes .brewin-bikes-why { min-height: 44px; padding: 0 10px; }
 .brewin-bikes-pin-count.is-add { font-size: 17px; font-weight: 600; fill: var(--text-muted); }
 .brewin-bikes-addrow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 
@@ -673,6 +505,47 @@ body.is-phone .brewin-bikes-svg { max-height: none; }
 .brewin-bikes-source-icon { margin-top: 3px; flex: 0 0 auto; }
 .brewin-bikes-source-text { min-width: 0; }
 .brewin-bikes-due-actions { flex-wrap: wrap; }
-body.is-phone .brewin-bikes .brewin-bikes-nag { min-height: 44px; }
-body.is-phone .brewin-bikes .brewin-bikes-add, body.is-phone .brewin-bikes .brewin-bikes-undo, body.is-phone .brewin-bikes .brewin-bikes-more { min-width: 44px; min-height: 44px; }
-body.is-phone .brewin-bikes .brewin-bikes-icon-btn, body.is-phone .brewin-bikes .brewin-bikes-chip { min-width: 44px; }
+body.is-phone .brewin-bikes-summary button.brewin-bikes-nag { min-height: 44px; }
+body.is-phone .brewin-bikes-tabs button.brewin-bikes-tab { min-height: 44px; }
+body.is-phone .brewin-bikes .brewin-bikes-more, body.is-phone .brewin-bikes .brewin-bikes-goto { width: 44px; height: 44px; }
+body.is-phone .brewin-bikes button.brewin-bikes-chip, body.is-phone .brewin-bikes-window button.brewin-bikes-chip { min-width: 44px; min-height: 44px; }
+body.is-phone .brewin-bikes-ride .brewin-bikes-ride-open { width: 44px; height: 44px; align-items: center; justify-content: center; }
+body.is-phone .brewin-bikes-window input[type="number"] { font-size: 16px; min-height: 44px; }
+/* "What counts?" and "How?" keep a finger's room without pushing the lines apart. */
+body.is-phone .brewin-bikes .brewin-bikes-why { min-height: 44px; margin-block: -12px; }
+
+/* ── The family look ────────────────────────────────────────────────────────
+   One slim bar, quiet rows, one accent. Colour and lettering come from the theme. */
+.brewin-bikes-topbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; min-height: 44px; background: var(--background-primary); }
+.brewin-bikes-topbar-title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 600; }
+.brewin-bikes-topbar button.brewin-bikes-topbar-btn { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.brewin-bikes-topbar button.brewin-bikes-topbar-add { margin-left: 4px; background: var(--interactive-accent); color: var(--text-on-accent); }
+.brewin-bikes-topbar-btn svg { width: 18px; height: 18px; }
+body.is-phone .brewin-bikes-topbar { min-height: 52px; gap: 0; }
+body.is-phone .brewin-bikes-topbar button.brewin-bikes-topbar-btn { width: 44px; height: 44px; }
+body.is-phone .brewin-bikes-topbar-btn svg { width: 20px; height: 20px; }
+
+/* Windows come up from the bottom, with the main button always in reach. */
+.modal.brewin-bikes-window > :is(.modal-header, .modal-title) { flex: 0 0 auto; }
+.modal.brewin-bikes-window .brewin-bikes-modal-footer { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; padding: 12px 0; background: var(--modal-background, var(--background-primary)); border-top: 1px solid var(--background-modifier-border); }
+.modal.brewin-bikes-window .modal-content { padding-bottom: 0; }
+body.is-phone .modal-container > .modal.brewin-bikes-window { align-self: flex-end; width: 100%; max-width: 100%; margin: 0; border-radius: 12px 12px 0 0; }
+body.is-phone .modal.brewin-bikes-window .modal-content > h3 { font-size: var(--font-ui-medium); margin: 0 0 8px; }
+body.is-phone .modal.brewin-bikes-window .brewin-bikes-modal-footer button { flex: 1 1 0; min-width: 0; min-height: 48px; height: auto; margin: 0; padding: 4px 8px; line-height: 1.2; white-space: normal; }
+body.is-phone .modal.brewin-bikes-window .brewin-bikes-modal-footer button.mod-cta { flex: 2 1 0; }
+body.is-phone .modal.brewin-bikes-window .dropdown,
+body.is-phone .modal.brewin-bikes-window input:is([type="text"], [type="date"], [type="time"], [type="search"]) { font-size: 16px; min-height: 44px; }
+/* A setting's name and its control share a line. */
+body.is-phone .modal.brewin-bikes-window .setting-item.setting-item { flex-direction: row; align-items: center; }
+body.is-phone .modal.brewin-bikes-window .setting-item-info { flex: 1 1 45%; }
+body.is-phone .modal.brewin-bikes-window .setting-item.setting-item .setting-item-control { width: auto; min-width: 0; flex: 0 1 auto; max-width: 52%; }
+/* A date's calendar sits at the left of its box: the date starts after it. */
+.modal.brewin-bikes-window input[type="date"] { padding-inline-start: 28px; }
+/* The title is the bike in view; with more than one it opens the list of them. */
+.brewin-bikes-topbar { padding: 0 16px; flex: 0 0 auto; }
+@media (max-width: 700px) { .brewin-bikes-topbar { padding: 0 12px; } }
+.brewin-bikes-topbar button.brewin-bikes-pick { display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px; max-width: 100%; height: 36px; padding: 0; color: inherit; font: inherit; }
+.brewin-bikes-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brewin-bikes-pick-icon { display: inline-flex; flex: 0 0 auto; color: var(--text-muted); }
+.brewin-bikes-pick-icon svg { width: 18px; height: 18px; }
+body.is-phone .brewin-bikes-topbar button.brewin-bikes-pick { height: 44px; }

@@ -152,7 +152,7 @@ Every part fitted, removed and serviced, newest first, with the total spent and 
 
 ### Brewin Planner tasks
 
-With [Brewin Planner](https://github.com/lepusgriseo/brewin-tasks) installed, **→ Planner task** turns a due
+With [Brewin Planner](https://github.com/lepusgriseo/brewin-tasks) installed, **To Planner** turns a due
 part into a task. Logging the service ticks it off. Tasks can also be made by themselves.
 
 ---

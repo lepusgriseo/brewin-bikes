@@ -84,7 +84,7 @@ export class BrewinBikesSettingTab extends PluginSettingTab {
         this.text("Activities folder", "Where garmin-sync writes activity notes. Read only: a ride only ever gets a bike: added.", "activitiesFolder", "Fitness/Activities"),
         settingRow("Default bike", "Offered first when assigning rides. A ride is still only ever assigned by you.", (row) =>
           row.addDropdown((drop) => {
-            drop.addOption("", "— none —");
+            drop.addOption("", "None");
             for (const bike of this.plugin.store.getBikes()) drop.addOption(bike.title, bike.title);
             drop.setValue(s.defaultBike).onChange(async (v) => {
               s.defaultBike = v;

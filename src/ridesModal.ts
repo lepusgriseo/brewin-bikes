@@ -1,3 +1,4 @@
+import { chip, dressWindow } from "./ui";
 import { Modal, Notice, Setting, setIcon } from "obsidian";
 import { Ride } from "./types";
 import { km, ViewContext } from "./viewContext";
@@ -25,10 +26,10 @@ export class RidesModal extends Modal {
   }
 
   onOpen(): void {
-    this.titleEl.setText("Which bike were these rides on?");
+    this.titleEl.setText("Assign rides");
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.addClass("brewin-bikes-modal");
+    dressWindow(this);
 
     if (!this.ctx.garage.bikes.length) {
       contentEl.createEl("p", { text: "Add a bike first." });
@@ -40,20 +41,21 @@ export class RidesModal extends Modal {
       d.setValue(this.bike);
       d.onChange((v) => {
         this.bike = v;
+        this.updateFooter();
       });
     });
 
     const rides = this.rides();
     const bar = contentEl.createDiv({ cls: "brewin-bikes-quick" });
-    bar.createEl("button", { cls: "brewin-bikes-chip", text: "Select all" }).addEventListener("click", () => {
-      rides.forEach((r) => this.chosen.add(r.path));
-      this.onOpen();
-    });
-    bar.createEl("button", { cls: "brewin-bikes-chip", text: "Select none" }).addEventListener("click", () => {
-      this.chosen.clear();
-      this.onOpen();
-    });
-    bar.createEl("button", { cls: "brewin-bikes-chip", text: this.showAll ? "Unclaimed only" : "Show claimed too" }).addEventListener("click", () => {
+    const all = rides.length > 0 && rides.every((r) => this.chosen.has(r.path));
+    if (rides.length) {
+      chip(bar, "list-checks", all ? "Select none" : "Select all", () => {
+        if (all) this.chosen.clear();
+        else rides.forEach((r) => this.chosen.add(r.path));
+        this.onOpen();
+      });
+    }
+    chip(bar, this.showAll ? "eye-off" : "eye", this.showAll ? "Unclaimed only" : "Show claimed too", () => {
       this.showAll = !this.showAll;
       this.onOpen();
     });
@@ -110,16 +112,15 @@ export class RidesModal extends Modal {
     footer.empty();
     const picked = this.rides().filter((r) => this.chosen.has(r.path));
     const total = picked.reduce((n, r) => n + r.km, 0);
-    footer.createSpan({
-      cls: "brewin-bikes-muted",
-      text: picked.length ? `${picked.length} ride${picked.length === 1 ? "" : "s"}, ${km(total)}` : "Nothing selected",
-    });
-    const assign = footer.createEl("button", { cls: "brewin-bikes-chip is-cta", text: `Assign to ${this.bike}` });
+    if (this.showAll) {
+      const clear = footer.createEl("button", { text: "Unassign" });
+      clear.disabled = !picked.length;
+      clear.addEventListener("click", () => void this.assign(picked, true));
+    }
+    const what = picked.length ? `Assign ${picked.length} (${km(total)}) to ${this.bike}` : `Assign to ${this.bike}`;
+    const assign = footer.createEl("button", { cls: "mod-cta", text: what });
     assign.disabled = !picked.length || !this.bike;
     assign.addEventListener("click", () => void this.assign(picked));
-    const clear = footer.createEl("button", { cls: "brewin-bikes-chip", text: "Unassign" });
-    clear.disabled = !picked.length;
-    clear.addEventListener("click", () => void this.assign(picked, true));
   }
 
   private async assign(picked: Ride[], clear = false): Promise<void> {

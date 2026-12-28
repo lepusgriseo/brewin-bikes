@@ -8,6 +8,7 @@ import { SLOT_BY_ID } from "./slots";
 import { km, ViewContext } from "./viewContext";
 import { ServiceModal } from "./serviceModal";
 import { StartClockModal } from "./startClockModal";
+import { chip } from "./ui";
 import { Build, Part, Wear } from "./types";
 import { clockGap } from "./wear";
 import { Notice } from "obsidian";
@@ -37,43 +38,33 @@ export function renderService(root: HTMLElement, ctx: ViewContext): void {
     const def = wear.part.slots.length ? SLOT_BY_ID.get(wear.part.slots[0]) : undefined;
     const card = root.createDiv({ cls: `brewin-bikes-due is-${wear.level}` });
 
-    const head = card.createDiv({ cls: "brewin-bikes-due-head" });
-    head.createSpan({ cls: `brewin-bikes-badge is-${wear.level}`, text: wear.level === "overdue" ? "Overdue" : "Due" });
-    const link = head.createSpan({ cls: "brewin-bikes-link brewin-bikes-due-title", text: wear.part.title });
+    const link = card.createDiv({ cls: "brewin-bikes-link brewin-bikes-due-title", text: wear.part.title });
     link.addEventListener("click", () => ctx.open(wear.part.path));
-    head.createSpan({ cls: "brewin-bikes-muted", text: `${def?.label ?? "unplaced"} · ${build.bike.title}` });
-
     const detail = card.createDiv({ cls: "brewin-bikes-due-detail" });
-    detail.createSpan({ text: wear.summary });
+    detail.createSpan({ cls: `brewin-bikes-due-words is-${wear.level}`, text: wear.level === "overdue" ? wear.summary : `Due: ${wear.summary}` });
     // Distance only where it means something: "0 km since fitting" on bar tape due by the calendar is noise.
-    if (wear.ridden !== null && (wear.part.intervalKm !== null || wear.ridden > 0)) {
-      detail.createSpan({ cls: "brewin-bikes-muted", text: `${km(wear.ridden)} since fitting` });
-    }
+    const since = wear.ridden !== null && (wear.part.intervalKm !== null || wear.ridden > 0) ? `${km(wear.ridden)} since fitting` : "";
+    card.createDiv({ cls: "brewin-bikes-muted", text: [def?.label ?? "unplaced", build.bike.title, since].filter(Boolean).join(" · ") });
 
     const actions = card.createDiv({ cls: "brewin-bikes-due-actions" });
-    actions.createEl("button", { cls: "brewin-bikes-chip", text: "✓ Log service" }).addEventListener("click", () => new ServiceModal(ctx, wear.part).open());
-    if (def) {
-      actions.createEl("button", { cls: "brewin-bikes-chip", text: "⇄ Replace" }).addEventListener("click", () => ctx.focusSlot(build.bike.title, def.id));
-    }
+    chip(actions, "check", "Log service", () => new ServiceModal(ctx, wear.part).open());
+    if (def) chip(actions, "arrow-left-right", "Replace", () => ctx.focusSlot(build.bike.title, def.id));
     plannerButton(actions, ctx, build, wear);
   }
 
   renderUntracked(root, ctx);
 }
 
-/** "→ Planner" makes the task; once made, "✓ In Planner" opens it. Hidden without the Planner. */
+/** "To Planner" makes the task; once made, "In Planner" opens it. Hidden without the Planner. */
 function plannerButton(actions: HTMLElement, ctx: ViewContext, build: Build, wear: Wear): void {
   const api = ctx.settings.plannerOn ? plannerApi(ctx.app) : null;
   if (!api) return;
   const file = taskFile(ctx.app, wear.part.plannerTask, wear.part.path);
   if (taskOpen(ctx.app, file)) {
-    const b = actions.createEl("button", { cls: "brewin-bikes-chip is-done", text: "✓ In Planner" });
-    b.setAttr("aria-label", `Open the Planner task for ${wear.part.title}`);
-    b.addEventListener("click", () => ctx.open(file!.path));
+    chip(actions, "calendar-check", "In Planner", () => ctx.open(file!.path)).setAttr("aria-label", `Open the Planner task for ${wear.part.title}`);
     return;
   }
-  const b = actions.createEl("button", { cls: "brewin-bikes-chip", text: "→ Planner task" });
-  b.addEventListener("click", () => {
+  const b = chip(actions, "calendar-plus", "To Planner", () => {
     b.disabled = true;
     void makeWearTask(ctx.app, ctx.store, build, wear).then((path) => {
       if (path) new Notice("Task added to Brewin Planner, for today.");

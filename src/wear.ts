@@ -144,12 +144,14 @@ function summarise(part: Part, ridden: number | null, kmLeft: number | null, day
     return "fitting date needed";
   }
 
+  // The clock that has run out comes first: "8,950 km left" is no way to start an overdue line.
   const parts: string[] = [];
   if (kmLeft !== null) parts.push(kmLeft >= 0 ? `${humanKm(kmLeft)} left` : `${humanKm(kmLeft)} over`);
   if (daysLeft !== null) parts.push(daysLeft >= 0 ? `${humanDays(daysLeft)} left` : `${humanDays(daysLeft)} over`);
 
+  if (kmLeft !== null && kmLeft >= 0 && daysLeft !== null && daysLeft < 0) parts.reverse();
   const body = parts.join(" · ");
-  if (level === "overdue") return `Overdue — ${body}`;
+  if (level === "overdue") return `Overdue: ${body}`;
   if (ridden !== null && kmLeft === null && daysLeft !== null) return `${body} (${humanKm(ridden)} ridden)`;
   return body;
 }
